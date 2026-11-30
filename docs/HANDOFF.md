@@ -6,11 +6,14 @@ Status of the Heights Email Signature Builder as of 16 Oct 2026. Read this with 
 A web tool where a client's team fills in a form, uploads and crops a headshot, and copies an email signature into Gmail / Outlook / Apple Mail. Static site (Vite + TypeScript, built to one self-contained `index.html`) plus Cloudinary for image hosting. One client settings file per client in `clients/`.
 
 ## Where things are
-- GitHub: `anastasiia-cherevychna/signature-builder` (public for now; can go private once the Claude GitHub app has push access). Empty until the first push.
+- GitHub: `Heights-Digital/CC-signature-build` (the CarbonChain version; copied from `Heights-Digital/signature-builder`, which is left untouched). Work goes on the `staging` branch; `main` is the live site.
 - Cloudinary: cloud name `fvkcrpgg`, unsigned upload preset `Signature Tool` (on Anastasiia's personal account; move to Heights later).
 - Design: Figma "Heights SaaS", node 3302:11234 (file key `o2RRR4R7ejjII9XjQQUUtM`).
 - Interface design system (since 27 Nov 2026): Figma "Carbon Chain Website handover file", page "Documentation" (file key `lnUsaop6CL20HMMWvJqWWQ`, node 8013:30860). All interface values are in `src/styles/tokens.css`.
-- Hosting: not set up yet. Netlify (free, 300 credits/month, 15 per production deploy) or Vercel (Pro needed for commercial use). `netlify.toml`, `vercel.json` and `public/_redirects` are already in place.
+- Hosting: Vercel, project `cc-signature-build` in the **heights-digital** team (moved there 30 Nov 2026 from a personal account by moving the address across; the old personal project is disconnected from Git).
+  - Live: https://cc-signature-build.vercel.app (built from `main`). **This address must never change or stop serving `/icons/`**: every signature copied from the live site loads its icons and CTA arrow from it.
+  - Staging: https://cc-signature-build-git-staging-heightsdigital-projects.vercel.app (always the latest push to `staging`). Vercel Authentication (Deployment Protection) is off so it opens without a Vercel login.
+  - The project's earlier address in that team, `cc-signature-build-nine.vercel.app`, was never used for signatures.
 
 ## Working on it
 ```
@@ -43,6 +46,5 @@ Commit as "Heights Digital <design@heights.digital>".
 - Interface restyle (27 Nov 2026), visual only; the signature is unchanged: CarbonChain design system. Mulish (variable font, built into the page, no Google calls; OFL licence in `src/assets/fonts/`), CarbonChain colours (page `#FFFFFF` by request, though Figma's page colour is `#FAF8F7`; panels `#F3F0EE`, text `#262626` / `#5C5957`, coral `#F15758` for the required asterisk only, error `#C0392F`), sentence case throughout. Header: the CarbonChain logo only (from the Figma header specimen), 48 px tall at every screen width. Footer: "Built by" and the HEIGHTS logo (14 px tall, links to https://heights.digital/ in a new tab so the form isn't lost) instead of the words "Heights Digital" (changed on request 27 Nov 2026; a first version had both logos in the header). Copy signature is the Figma Primary button without its arrow chip (`#262626`, hover `#3D3D3D`, 40 px tall, 6 px corners, Mulish Bold 14); Download HTML and Browse files are the Secondary (outlined) button. Light/Dark and the install guide's email-app tabs use the Figma Segmented control (pill track, tonal selected pill). Fields keep the underline style (by request). Panels have 12 px corners. The signature preview is deliberately left as it was (square, white, faint `#EBEAE9` outline; dark preview unchanged) so it stays as close as possible to an email body. Keyboard focus: 2 px dark ring, 3 px gap. Judgement calls where Figma had no value: outlined-button hover (ink at 6%), the notice/error banners (Figma status colours), and Mulish weights 600 for headings.
 
 ## Next steps
-1. Push this repo to GitHub (`git remote add origin https://github.com/anastasiia-cherevychna/signature-builder && git push -u origin main`).
-2. Connect a host to the repo so pushes deploy automatically; start with "straight to live", move to preview-then-publish once clients use it.
+1. ~~Push this repo to GitHub~~ and 2. ~~connect a host~~: done (see Where things are; changes go to `staging` first, then are merged into `main` to publish).
 3. Before real clients: signed Cloudinary uploads via a small server function (only `src/upload/cloudinary.ts` changes; also enables deleting photos on Remove), move Cloudinary to a Heights account, privacy note / GDPR check, real-inbox tests (`docs/inbox-checklist.md`).
