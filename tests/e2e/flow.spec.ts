@@ -422,8 +422,9 @@ test('image option: a still image smaller than 200 × 128 is still refused as bl
 });
 
 // The presets in src/image/presets.ts, in order (the first is a real animated GIF, the others are placeholders)
-const PRESET_IDS = ['cc-product-suite', 'preset-2', 'preset-3'];
-const PRESET_FILES = ['cc-product-suite.gif', 'preset-2.png', 'preset-3.png'];
+const PRESET_IDS = ['cc-product-suite', 'email-signature-animation', 'preset-3'];
+const PRESET_FILES = ['cc-product-suite.gif', 'email-signature-animation.gif', 'preset-3.png'];
+const PRESET_SIZES = [[400, 256], [256, 256], [400, 256]];
 
 test('preset section: sits below the Image upload, with None first and picked, then the presets', async ({ page }) => {
   await page.goto('/');
@@ -439,11 +440,11 @@ test('preset section: sits below the Image upload, with None first and picked, t
   await expect(buttons.first()).toHaveAttribute('data-preset', 'none');
   // None is the default: picked on first load, the presets are not
   await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
-  for (const b of (await buttons.all()).slice(1)) {
+  for (const [i, b] of (await buttons.all()).slice(1).entries()) {
     await expect(b).toHaveAttribute('aria-pressed', 'false');
     await expect(b).toHaveText('');
     await expect(b.locator('img')).toHaveJSProperty('complete', true); // every thumbnail loads
-    expect(await b.locator('img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([400, 256]); // 200:128, twice the shown size
+    expect(await b.locator('img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual(PRESET_SIZES[i]); // each file's real size
   }
   // every button is the shape of the image space, 200:128 (None as well, so the row lines up)
   for (const b of await buttons.all()) {
@@ -527,7 +528,7 @@ test('preset section: a preset and an uploaded image replace each other; None le
 
   // then a preset: the preset takes over and the upload box is empty again
   await pick(2).click();
-  await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toBeVisible();
+  await expect(page.locator('#previewInner img[src$="/presets/email-signature-animation.gif"]')).toBeVisible();
   await expect(page.locator('#imageField [data-state="done"]')).toBeHidden();
   await expect(page.locator('#imageField [data-state="empty"]')).toBeVisible();
   await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(0);
@@ -541,7 +542,7 @@ test('preset section: a preset and an uploaded image replace each other; None le
   await addImage(page, 'image-square.png');
   await expect(pick(2)).toHaveAttribute('aria-pressed', 'false');
   await expect(none).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toHaveCount(0);
+  await expect(page.locator('#previewInner img[src$="/presets/email-signature-animation.gif"]')).toHaveCount(0);
   await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(1);
   expect(uploads).toHaveLength(2);
 

@@ -8,8 +8,8 @@
  * Files live on this site, like the icons: copied signatures link to them. Never delete or rename a file that
  * has been used in a copied signature. Add a new one instead.
  *
- * The first is real (an animated GIF of the CarbonChain product suite, 1.8 MB). PRESET 2 and PRESET 3 are still
- * placeholders (grey boxes) until the real images arrive.
+ * The first two are real animated GIFs (the product suite, 1.8 MB; the email signature animation, 1 MB, square so it
+ * shows at 128 × 128). PRESET 3 is still a placeholder (a grey box) until the real image arrives.
  */
 export interface Preset {
   id: string;
@@ -23,7 +23,7 @@ export interface Preset {
 
 export const PRESETS: Preset[] = [
   { id: 'cc-product-suite', label: 'CC Product Suite', src: '/presets/cc-product-suite.gif', width: 400, height: 256 },
-  { id: 'preset-2', label: 'Preset 2', src: '/presets/preset-2.png', width: 400, height: 256 },
+  { id: 'email-signature-animation', label: 'Email Signature Animation', src: '/presets/email-signature-animation.gif', width: 256, height: 256 },
   { id: 'preset-3', label: 'Preset 3', src: '/presets/preset-3.png', width: 400, height: 256 },
 ];
 

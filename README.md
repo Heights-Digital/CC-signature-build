@@ -14,7 +14,7 @@ A web tool that lets each client's team make a consistent email signature: fill 
 2. Change `id` (must match the file name) and `name`.
 3. Choose what to pre-fill in `defaults`, what to fix in `locked`, and anything extra in `required`.
 4. There's no company logo setting: people can add an optional **Image** (JPG, PNG or GIF), shown at up to 200 × 128 on the right of the signature, keeping its proportions (a 25:16 image fills the space; squarer ones are narrower). The preview shows an IMAGE placeholder until they do.
-5. Under the Image upload there's an optional **Preset** section: ready-made images people can pick instead of uploading one. They show in the preview at once. Picking a preset replaces an uploaded image (and the other way round); choosing None removes the preset. **None** (picked on first load) means no preset. Every preset is 25:16 (400 × 256 px files). The list is in `src/image/presets.ts`, with the files in `public/presets/`.
+5. Under the Image upload there's an optional **Preset** section: ready-made images people can pick instead of uploading one. They show in the preview at once. Picking a preset replaces an uploaded image (and the other way round); choosing None removes the preset. **None** (picked on first load) means no preset. Presets are best at 25:16 (400 × 256 px files); other shapes fit inside the space like an upload. The list is in `src/image/presets.ts`, with the files in `public/presets/`.
 5. Run `npm test`. It checks every client file and explains any mistake.
 6. Commit. The client's link is `…/<client-id>`.
 

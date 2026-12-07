@@ -3,6 +3,7 @@ import { ICON_PATH, missingFromEmail, toSignatureData, type FormState } from '..
 import { FIELDS, type TextKey } from '../../src/builder/fields';
 import { buildSignatureHtml } from '../../src/template/signature';
 import { PRESETS, presetById } from '../../src/image/presets';
+import { imageDimensionProblem } from '../../src/image/check';
 import { isEmail } from '../../src/template/format';
 import type { ClientConfig } from '../../src/config/types';
 
@@ -124,8 +125,12 @@ describe('preset images', () => {
     expect(presetById('nope')).toBeUndefined();
     expect(presetById(null)).toBeUndefined();
   });
-  it('makes every preset 2:1, to fill the 200 × 128 image space', () => {
-    for (const x of PRESETS) expect(x.width * 16).toBe(x.height * 25);
+  it('keeps every preset sharp: at least as big as the 200 × 128 image space on one side, and not an extreme shape', () => {
+    for (const x of PRESETS) expect(imageDimensionProblem(x.width, x.height)).toBeNull();
+  });
+  it('shows a square preset at 128 × 128, the full height, like a square upload', () => {
+    const d = toSignatureData(form({ preset: 'email-signature-animation' }), client, 'preview', local);
+    expect([d.image?.width, d.image?.height]).toEqual([128, 128]);
   });
   it('shows in the preview straight away, from this site, at 200 × 128', () => {
     const d = toSignatureData(form({ preset: p.id }), client, 'preview', local);
