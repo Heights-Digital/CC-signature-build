@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ICON_PATH, missingFromEmail, toSignatureData, type FormState } from '../../src/builder/data';
 import { FIELDS, type TextKey } from '../../src/builder/fields';
 import { buildSignatureHtml } from '../../src/template/signature';
+import { PRESETS, presetById } from '../../src/image/presets';
 import { isEmail } from '../../src/template/format';
 import type { ClientConfig } from '../../src/config/types';
 
@@ -11,7 +12,7 @@ const live = (src: string) => new URL(src, 'https://signatures.heights.digital/'
 const local = (src: string) => new URL(src, 'http://localhost:5173/').href;
 
 function form(over: Partial<FormState> = {}): FormState {
-  return { values: { ...blank(), name: 'Jane', title: 'CTO' }, image: null, ...over };
+  return { values: { ...blank(), name: 'Jane', title: 'CTO' }, image: null, preset: null, ...over };
 }
 
 describe('form → signature data', () => {
@@ -103,5 +104,53 @@ describe('the one Email field: always written out in full under the job title', 
 describe('contact icon paths', () => {
   it('uses the tile icons in icons/v3 (v2 and the originals in icons/ stay for signatures copied earlier)', () => {
     for (const k of ['website', 'phone', 'linkedin'] as const) expect(ICON_PATH(k)).toBe(`/icons/v3/${k}.png`);
+  });
+});
+
+describe('preset images', () => {
+  const p = PRESETS[0];
+  const wide = PRESETS.find((x) => x.width > x.height)!;
+  const upload = { preview: 'data:image/png;base64,xx', hosted: 'https://res.cloudinary.com/u.png', width: 128, height: 128 };
+
+  it('has at least one preset, each with its own id, a label, a file on this site and its real size', () => {
+    expect(PRESETS.length).toBeGreaterThan(0);
+    expect(new Set(PRESETS.map((x) => x.id)).size).toBe(PRESETS.length);
+    for (const x of PRESETS) {
+      expect(x.label).toBeTruthy();
+      expect(x.src).toMatch(/^\/presets\/.+\.(png|jpe?g|gif)$/);
+      expect(Math.max(x.width, x.height)).toBeGreaterThanOrEqual(128);
+    }
+    expect(presetById(p.id)).toBe(p);
+    expect(presetById('nope')).toBeUndefined();
+    expect(presetById(null)).toBeUndefined();
+  });
+  it('shows in the preview straight away, from this site, at up to 128 × 128', () => {
+    const d = toSignatureData(form({ preset: p.id }), client, 'preview', local);
+    expect(d.image).toEqual({ src: `http://localhost:5173${p.src}`, width: 128, height: 128, alt: 'X Ltd' });
+    expect(d.imagePlaceholder).toBeUndefined();
+  });
+  it('keeps its proportions, so the signature wraps around a wide one', () => {
+    const d = toSignatureData(form({ preset: wide.id }), client, 'preview', local);
+    expect([d.image?.width, d.image?.height]).toEqual([128, Math.round((128 * wide.height) / wide.width)]);
+  });
+  it('goes into the email as a full public link on the live site', () => {
+    const d = toSignatureData(form({ preset: p.id }), client, 'email', live);
+    expect(d.image?.src).toBe(`https://signatures.heights.digital${p.src}`);
+    expect(missingFromEmail(form({ preset: p.id }), live)).toEqual([]);
+    expect(buildSignatureHtml(d)).toContain(`<img src="https://signatures.heights.digital${p.src}"`);
+  });
+  it('is left out of the email on a local machine, and reported', () => {
+    expect(toSignatureData(form({ preset: p.id }), client, 'email', local).image).toBeUndefined();
+    expect(missingFromEmail(form({ preset: p.id }), local)).toEqual(['preset', 'icons']);
+  });
+  it('replaces an uploaded image while selected, and the upload is used again when it is not', () => {
+    const both = form({ preset: p.id, image: upload });
+    expect(toSignatureData(both, client, 'email', live).image?.src).toBe(`https://signatures.heights.digital${p.src}`);
+    expect(missingFromEmail(form({ preset: p.id, image: { preview: 'data:x' } }), live)).toEqual([]); // the unused upload isn't reported
+    expect(toSignatureData(form({ image: upload }), client, 'email', live).image?.src).toBe(upload.hosted);
+  });
+  it('shows the grey IMAGE placeholder in the preview only when nothing is picked', () => {
+    expect(toSignatureData(form(), client, 'preview', live).imagePlaceholder).toBe(true);
+    expect(toSignatureData(form({ preset: 'unknown-id' }), client, 'preview', live).imagePlaceholder).toBe(true); // an unknown id is ignored
   });
 });

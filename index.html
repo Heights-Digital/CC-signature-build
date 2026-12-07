@@ -53,6 +53,13 @@
             <p class="hint">Shown at up to 128 × 128 px, on the right. A wider or taller image keeps its shape, and the signature wraps around it. Give it its own background so it looks right in dark mode. A GIF can be animated, but must be under 1 MB.</p>
             <input type="file" class="sr-only" accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif" tabindex="-1" aria-hidden="true">
           </div>
+
+          <!-- Ready-made images, as an alternative to uploading one. The buttons are built from src/image/presets.ts. -->
+          <div class="field presets" id="presetField" data-field="preset">
+            <span class="label" id="presetLabel">Preset (optional)</span>
+            <p class="hint hint-top" id="presetNote">Or pick a ready-made image. It shows in your signature straight away, and replaces an uploaded image. Click it again to remove it.</p>
+            <div class="preset-grid" id="presetGrid" role="group" aria-labelledby="presetLabel" aria-describedby="presetNote"></div>
+          </div>
         </div>
 
         <div class="group" data-section="contact">

@@ -420,6 +420,130 @@ test('image option: a still image smaller than 128 px is still refused as blurry
   expect(uploads).toHaveLength(0);
 });
 
+test('preset section: sits below the Image upload, and starts with nothing picked', async ({ page }) => {
+  await page.goto('/');
+  const field = page.locator('#presetField');
+  await expect(field.locator('.label')).toHaveText('Preset (optional)');
+  const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
+  expect(await y('#imageField')).toBeLessThan(await y('#presetField'));
+  expect(await y('#presetField')).toBeLessThan(await y('[data-section="contact"]'));
+  await expect(page.locator('#presetField')).toHaveCount(1);
+  await expect(page.locator('[data-section="personal"] #presetField')).toHaveCount(1);
+  const buttons = field.locator('button.preset');
+  await expect(buttons).toHaveCount(3);
+  await expect(buttons).toHaveText(['', '', '']);
+  for (const b of await buttons.all()) {
+    await expect(b).toHaveAttribute('aria-pressed', 'false');
+    await expect(b.locator('img')).toHaveJSProperty('complete', true); // every thumbnail loads
+    expect(await b.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(page.locator('#previewInner [data-placeholder="image"]')).toHaveText('IMAGE');
+});
+
+test('preset section: picking one shows it in the signature at once, and picking it again takes it out', async ({ page }) => {
+  const uploads = await fakeCloudinary(page);
+  await page.goto('/');
+  const pick = (n: number) => page.locator(`#presetField button[data-preset="preset-${n}"]`);
+  const img = page.locator('#previewInner img[src$="/presets/preset-1.png"]');
+
+  await pick(1).click();
+  await expect(pick(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(img).toBeVisible();
+  await expect(img).toHaveAttribute('width', '128');
+  await expect(img).toHaveAttribute('height', '128');
+  await expect(page.locator('#previewInner [data-placeholder]')).toHaveCount(0);
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(256); // it really loads
+
+  // only one is picked at a time
+  await pick(2).click();
+  await expect(pick(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(pick(1)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toBeVisible();
+  await expect(img).toHaveCount(0);
+
+  // a wide one keeps its shape: 256 × 160 is shown at 128 × 80, and the right-hand cell hugs it
+  await pick(3).click();
+  const wide = page.locator('#previewInner img[src$="/presets/preset-3.png"]');
+  await expect(wide).toHaveAttribute('width', '128');
+  await expect(wide).toHaveAttribute('height', '80');
+  const box = (await wide.boundingBox())!;
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([128, 80]);
+
+  // again: gone, and the grey placeholder is back
+  await pick(3).click();
+  await expect(pick(3)).toHaveAttribute('aria-pressed', 'false');
+  await expect(wide).toHaveCount(0);
+  await expect(page.locator('#previewInner [data-placeholder="image"]')).toHaveText('IMAGE');
+  expect(uploads).toHaveLength(0); // presets are never uploaded
+});
+
+test('preset section: works with the keyboard, and in the dark preview', async ({ page }) => {
+  await page.goto('/');
+  const first = page.locator('#presetField button.preset').first();
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Space');
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Space');
+  await page.click('[data-theme-btn="dark"]');
+  await expect(page.locator('#previewInner img[src$="/presets/preset-1.png"]')).toBeVisible();
+});
+
+test('preset section: a preset and an uploaded image replace each other', async ({ page }) => {
+  const uploads = await fakeCloudinary(page);
+  await page.goto('/');
+  const pick = (n: number) => page.locator(`#presetField button[data-preset="preset-${n}"]`);
+
+  // upload first, then a preset: the preset takes over and the upload box is empty again
+  await addImage(page, 'image-square.png');
+  await expect(page.locator('#previewInner img[width="128"]').first()).toHaveAttribute('src', /^data:image\/png/);
+  await pick(2).click();
+  await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toBeVisible();
+  await expect(page.locator('#imageField [data-state="done"]')).toBeHidden();
+  await expect(page.locator('#imageField [data-state="empty"]')).toBeVisible();
+  await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(0);
+
+  // then upload: the upload takes over and no preset stays picked
+  await addImage(page, 'image-square.png');
+  await expect(pick(2)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toHaveCount(0);
+  await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(1);
+  expect(uploads).toHaveLength(2);
+
+  // the presets can't be clicked while an upload is still running
+  await page.route('https://api.cloudinary.com/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ secure_url: HOSTED }) });
+  });
+  await page.locator('#imageField input[type=file]').setInputFiles(fx('image-square.png'));
+  await expect(pick(1)).toBeDisabled();
+  await expect(page.locator('#imageField .status')).toBeVisible({ timeout: 10000 });
+  await expect(pick(1)).toBeEnabled();
+});
+
+test('preset section: copying locally leaves the preset out and says so (it is only public on the live site)', async ({ page }) => {
+  await fakeCloudinary(page);
+  await page.goto('/');
+  await page.fill('#f-name', 'Jane');
+  await page.fill('#f-title', 'CTO');
+  await page.fill('#f-ctaLink', 'calendly.com/jane');
+  await page.locator('#presetField button[data-preset="preset-1"]').click();
+  await page.click('#copyBtn');
+  await expect(page.locator('#actionMsg')).toContainText('The preset image was left out');
+  const html = await clipboardHtml(page);
+  expect(html).not.toContain('/presets/'); // a local address never goes into an email
+  expect(html).not.toContain('data-placeholder');
+});
+
+test('serves the preset images', async ({ request }) => {
+  for (const f of ['preset-1.png', 'preset-2.png', 'preset-3.png']) {
+    const res = await request.get(`/presets/${f}`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('image/png');
+  }
+});
+
 test('image option: sits flush top-right, on desktop and on phones', async ({ page }) => {
   await fakeCloudinary(page);
   const gap = () => page.evaluate(() => {
