@@ -8,7 +8,7 @@
  * Files live on this site, like the icons: copied signatures link to them. Never delete or rename a file that
  * has been used in a copied signature. Add a new one instead.
  *
- * The first two are real animated GIFs (the product suite, 1.8 MB; the email signature animation, 1 MB, square so it
+ * The first two are real animated GIFs (the product suite, 1.7 MB; the email signature animation, 1 MB, square so it
  * shows at 128 × 128). PRESET 3 is still a placeholder (a grey box) until the real image arrives.
  */
 export interface Preset {
