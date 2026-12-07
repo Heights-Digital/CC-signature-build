@@ -40,8 +40,6 @@ export interface SignatureData {
    * Without icons the row falls back to text links.
    */
   icons?: Partial<Record<IconKey, { light: string; dark?: string }>>;
-  /** Preview only: a grey "IMAGE" box where an uploaded image would go. Never copied. */
-  imagePlaceholder?: boolean;
 }
 
 export type IconKey = 'website' | 'phone' | 'linkedin';
@@ -58,8 +56,6 @@ export const COLOURS = {
 };
 
 const FONT = 'font-family:Arial,Helvetica,sans-serif;';
-export const IMAGE_W = 200;
-export const IMAGE_H = 128;
 const TABLE = 'cellpadding="0" cellspacing="0" border="0" role="presentation"';
 
 /**
@@ -144,11 +140,7 @@ export function buildSignatureHtml(d: SignatureData): string {
     ? `<td valign="top" align="right" style="padding:0 0 0 24px;">` +
       `<img src="${esc(d.image.src)}" width="${d.image.width}" height="${d.image.height}" alt="${esc(d.image.alt)}" ` +
       `style="display:block;width:${d.image.width}px;height:${d.image.height}px;border:0;outline:none;"></td>`
-    : d.imagePlaceholder
-      ? `<td valign="top" align="right" style="padding:0 0 0 24px;">` +
-        `<div data-placeholder="image" style="width:${IMAGE_W}px;height:${IMAGE_H}px;background:#E1E1E1;color:#A3A3A3;${FONT}font-size:22px;` +
-        `font-weight:bold;line-height:${IMAGE_H}px;text-align:center;letter-spacing:1px;">IMAGE</div></td>`
-      : '';
+    : '';
 
   const details =
     `<td valign="top" style="padding:0;${FONT}">` +

@@ -52,11 +52,11 @@ describe('the 200 × 128 image', () => {
     expect(toSignatureData(s, client, 'preview', live).image?.src).toBe('data:image/gif;base64,xx');
     expect(missingFromEmail(s, live)).toEqual([]);
   });
-  it('shows an IMAGE placeholder in the preview until one is uploaded, and nothing in the email', () => {
-    expect(toSignatureData(form(), client, 'preview', live).imagePlaceholder).toBe(true);
+  it('has no image, and no placeholder, in the preview or the email until one is uploaded or a preset is picked', () => {
+    expect(toSignatureData(form(), client, 'preview', live).image).toBeUndefined();
+    expect(buildSignatureHtml(toSignatureData(form(), client, 'preview', live))).not.toContain('data-placeholder');
     const e = toSignatureData(form(), client, 'email', live);
     expect(e.image).toBeUndefined();
-    expect(e.imagePlaceholder).toBeUndefined();
     expect(missingFromEmail(form(), live)).toEqual([]);
   });
   it('leaves an un-hosted image out of the email and says so', () => {
@@ -135,7 +135,6 @@ describe('preset images', () => {
   it('shows in the preview straight away, from this site, at 200 × 128', () => {
     const d = toSignatureData(form({ preset: p.id }), client, 'preview', local);
     expect(d.image).toEqual({ src: `http://localhost:5173${p.src}`, width: 200, height: 128, alt: 'X Ltd' });
-    expect(d.imagePlaceholder).toBeUndefined();
   });
   it('goes into the email as a full public link on the live site', () => {
     const d = toSignatureData(form({ preset: p.id }), client, 'email', live);
@@ -153,8 +152,8 @@ describe('preset images', () => {
     expect(missingFromEmail(form({ preset: p.id, image: { preview: 'data:x' } }), live)).toEqual([]); // the unused upload isn't reported
     expect(toSignatureData(form({ image: upload }), client, 'email', live).image?.src).toBe(upload.hosted);
   });
-  it('shows the grey IMAGE placeholder in the preview only when nothing is picked', () => {
-    expect(toSignatureData(form(), client, 'preview', live).imagePlaceholder).toBe(true);
-    expect(toSignatureData(form({ preset: 'unknown-id' }), client, 'preview', live).imagePlaceholder).toBe(true); // an unknown id is ignored
+  it('shows no image when no preset is picked, and ignores an unknown preset id', () => {
+    expect(toSignatureData(form(), client, 'preview', live).image).toBeUndefined();
+    expect(toSignatureData(form({ preset: 'unknown-id' }), client, 'preview', live).image).toBeUndefined();
   });
 });

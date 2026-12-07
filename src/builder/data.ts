@@ -36,7 +36,7 @@ export function toSignatureData(s: FormState, client: ClientConfig, purpose: Pur
 
   const d: SignatureData = { name: v('name') || 'Full Name', title: v('title') || 'Job title' };
 
-  // The image only appears once someone uploads one or picks a preset; until then the preview shows a grey placeholder.
+  // The image only appears once someone uploads one or picks a preset; with neither (None picked, nothing uploaded) the signature has no image and the preview shows no placeholder.
   // A preset lives on this site, like the icons, so in an email it needs a public link.
   const preset = presetById(s.preset);
   const presetSrc = preset ? resolve(preset.src) : '';
@@ -45,7 +45,6 @@ export function toSignatureData(s: FormState, client: ClientConfig, purpose: Pur
     const shown = imageDisplaySize(preset.width, preset.height);
     d.image = { src: image, width: shown.width, height: shown.height, alt: client.name };
   } else if (image) d.image = { src: image, width: s.image?.width ?? 200, height: s.image?.height ?? 128, alt: client.name };
-  else if (purpose === 'preview') d.imagePlaceholder = true;
 
   const website = normaliseUrl(v('website'));
   if (website) d.website = website;

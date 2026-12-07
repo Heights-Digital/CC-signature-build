@@ -149,13 +149,14 @@ test('there is no headshot: no upload, no crop, no switch, and nothing for it in
   expect(await clipboardHtml(page)).not.toMatch(/width="105"/);
 });
 
-test('there is no company logo option: just the Image upload, with an IMAGE placeholder until one is added', async ({ page }) => {
+test('there is no company logo option: just the Image upload, and no image (or placeholder) until one is added', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#imageField')).toBeVisible();
   await expect(page.locator('#logoField, #slotField, [data-slot-btn]')).toHaveCount(0);
   await expect(page.getByText(/company logo/i)).toHaveCount(0);
   await expect(page.locator('#previewInner [data-placeholder="logo"]')).toHaveCount(0);
-  await expect(page.locator('#previewInner [data-placeholder="image"]')).toHaveText('IMAGE');
+  await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
+  await expect(page.locator('#previewInner')).not.toContainText('IMAGE');
 });
 
 const pixels = (loc: ReturnType<Page['locator']>, points: [number, number][]) =>
@@ -168,11 +169,8 @@ const pixels = (loc: ReturnType<Page['locator']>, points: [number, number][]) =>
 test('image option: upload a square image, and it goes in at 128 × 128 on white', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
-  // grey placeholder on the right, 200 × 128, until an image is added
-  const ph = page.locator('#previewInner [data-placeholder="image"]');
-  await expect(ph).toHaveText('IMAGE');
-  expect((await ph.boundingBox())!.width).toBe(200);
-  expect((await ph.boundingBox())!.height).toBe(128);
+  // no image and no grey placeholder until an image is added
+  await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
 
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-square.png'));
   await expect(page.locator('#imageField .status')).toBeVisible();
@@ -198,7 +196,7 @@ test('image option: upload a square image, and it goes in at 128 × 128 on white
   expect(html).not.toContain('data-placeholder');
 
   await page.locator('#imageField [data-remove]').click();
-  await expect(page.locator('#previewInner [data-placeholder="image"]')).toBeVisible();
+  await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
 });
 
 test('image option: a wider image keeps its shape and the signature wraps tightly around it (no white bars)', async ({ page }) => {
@@ -451,7 +449,7 @@ test('preset section: sits below the Image upload, with None first and picked, t
     const box = (await b.boundingBox())!;
     expect(box.width / box.height).toBeCloseTo(200 / 128, 1);
   }
-  await expect(page.locator('#previewInner [data-placeholder="image"]')).toHaveText('IMAGE');
+  await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
 });
 
 test('preset section: picking one shows it in the signature at once; only None takes it out', async ({ page }) => {
@@ -489,7 +487,8 @@ test('preset section: picking one shows it in the signature at once; only None t
   await expect(none).toHaveAttribute('aria-pressed', 'true');
   await expect(pick(2)).toHaveAttribute('aria-pressed', 'false');
   await expect(img(2)).toHaveCount(0);
-  await expect(page.locator('#previewInner [data-placeholder="image"]')).toHaveText('IMAGE');
+  await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
+  await expect(page.locator('#previewInner')).not.toContainText('IMAGE'); // no placeholder either
   await none.click(); // already picked: nothing changes
   await expect(none).toHaveAttribute('aria-pressed', 'true');
   expect(uploads).toHaveLength(0); // presets are never uploaded
@@ -533,9 +532,9 @@ test('preset section: a preset and an uploaded image replace each other; None le
   await expect(page.locator('#imageField [data-state="empty"]')).toBeVisible();
   await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(0);
 
-  // None now leaves nothing but the placeholder (the upload isn't brought back)
+  // None now leaves no image at all (the upload isn't brought back, and there is no placeholder)
   await none.click();
-  await expect(page.locator('#previewInner [data-placeholder="image"]')).toBeVisible();
+  await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
 
   // upload after a preset: the upload takes over and None is picked again
   await pick(2).click();
@@ -801,7 +800,7 @@ test('the CTA button is always there, styled like the Figma button, with "Book a
   await page.click('[data-theme-btn="dark"]');
   expect(await inversions(btn)).toBe(0);
   expect(await inversions(btn.locator('img.hs-ic-d'))).toBe(0);
-  expect(await inversions(page.locator('#previewInner [data-placeholder="image"]'))).toBe(1); // the rest (here the image placeholder) is still inverted
+  expect(await inversions(page.locator('#previewInner > table'))).toBe(1); // the rest (here the signature table itself) is still inverted
   // ...and shows the Figma dark button: light background, dark label, light chip
   expect(await btn.evaluate((td) => getComputedStyle(td).backgroundColor)).toBe('rgb(250, 248, 247)');
   expect(await btn.locator('.hs-cta-t').evaluate((t) => getComputedStyle(t).color)).toBe('rgb(38, 38, 38)');

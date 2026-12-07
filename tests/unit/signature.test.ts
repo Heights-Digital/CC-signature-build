@@ -139,11 +139,11 @@ describe('the 200 × 128 image', () => {
     expect(withImage.match(/<style/g)).toHaveLength(1); // still just the dark-mode icon block
     expect(withImage.length).toBeLessThan(6000);
   });
-  it('shows a grey IMAGE placeholder in the preview, with the same footprint, only when asked', () => {
-    const ph = buildSignatureHtml({ name: 'J', title: 'T', imagePlaceholder: true });
-    expect(ph).toContain('data-placeholder="image"');
-    expect(ph).toContain('width:200px;height:128px');
-    expect(buildSignatureHtml({ name: 'J', title: 'T' })).not.toContain('data-placeholder');
+  it('has no image cell and no placeholder when there is no image', () => {
+    const none = buildSignatureHtml({ name: 'J', title: 'T' });
+    expect(none).not.toContain('data-placeholder');
+    expect(none).not.toContain('align="right"');
+    expect(none).not.toMatch(/IMAGE/);
   });
 });
 
