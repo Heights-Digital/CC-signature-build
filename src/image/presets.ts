@@ -8,7 +8,8 @@
  * Files live on this site, like the icons: copied signatures link to them. Never delete or rename a file that
  * has been used in a copied signature. Add a new one instead.
  *
- * PLACEHOLDERS: the three below are stand-ins (grey boxes labelled PRESET 1 to 3) until the real images arrive.
+ * The first is real (an animated GIF of the CarbonChain product suite, 1.8 MB). PRESET 2 and PRESET 3 are still
+ * placeholders (grey boxes) until the real images arrive.
  */
 export interface Preset {
   id: string;
@@ -21,7 +22,7 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: 'preset-1', label: 'Preset 1', src: '/presets/preset-1.png', width: 400, height: 256 },
+  { id: 'cc-product-suite', label: 'CC Product Suite', src: '/presets/cc-product-suite.gif', width: 400, height: 256 },
   { id: 'preset-2', label: 'Preset 2', src: '/presets/preset-2.png', width: 400, height: 256 },
   { id: 'preset-3', label: 'Preset 3', src: '/presets/preset-3.png', width: 400, height: 256 },
 ];

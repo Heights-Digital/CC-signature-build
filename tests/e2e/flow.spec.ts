@@ -421,6 +421,10 @@ test('image option: a still image smaller than 200 × 128 is still refused as bl
   expect(uploads).toHaveLength(0);
 });
 
+// The presets in src/image/presets.ts, in order (the first is a real animated GIF, the others are placeholders)
+const PRESET_IDS = ['cc-product-suite', 'preset-2', 'preset-3'];
+const PRESET_FILES = ['cc-product-suite.gif', 'preset-2.png', 'preset-3.png'];
+
 test('preset section: sits below the Image upload, with None first and picked, then the presets', async ({ page }) => {
   await page.goto('/');
   const field = page.locator('#presetField');
@@ -452,9 +456,9 @@ test('preset section: sits below the Image upload, with None first and picked, t
 test('preset section: picking one shows it in the signature at once; only None takes it out', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
-  const pick = (n: number) => page.locator(`#presetField button[data-preset="preset-${n}"]`);
+  const pick = (n: number) => page.locator(`#presetField button[data-preset="${PRESET_IDS[n - 1]}"]`);
   const none = page.locator('#presetField button[data-preset="none"]');
-  const img = (n: number) => page.locator(`#previewInner img[src$="/presets/preset-${n}.png"]`);
+  const img = (n: number) => page.locator(`#previewInner img[src$="/presets/${PRESET_FILES[n - 1]}"]`);
 
   await pick(1).click();
   await expect(pick(1)).toHaveAttribute('aria-pressed', 'true');
@@ -492,7 +496,7 @@ test('preset section: picking one shows it in the signature at once; only None t
 
 test('preset section: works with the keyboard, and in the dark preview', async ({ page }) => {
   await page.goto('/');
-  const first = page.locator('#presetField button[data-preset="preset-1"]');
+  const first = page.locator('#presetField button[data-preset="cc-product-suite"]');
   const none = page.locator('#presetField button[data-preset="none"]');
   await first.focus();
   await page.keyboard.press('Enter');
@@ -505,13 +509,13 @@ test('preset section: works with the keyboard, and in the dark preview', async (
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
   await page.click('[data-theme-btn="dark"]');
-  await expect(page.locator('#previewInner img[src$="/presets/preset-1.png"]')).toBeVisible();
+  await expect(page.locator('#previewInner img[src$="/presets/cc-product-suite.gif"]')).toBeVisible();
 });
 
 test('preset section: a preset and an uploaded image replace each other; None leaves an upload alone', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
-  const pick = (n: number) => page.locator(`#presetField button[data-preset="preset-${n}"]`);
+  const pick = (n: number) => page.locator(`#presetField button[data-preset="${PRESET_IDS[n - 1]}"]`);
   const none = page.locator('#presetField button[data-preset="none"]');
 
   // upload first: None stays picked (no preset), and choosing None doesn't remove the upload
@@ -560,7 +564,7 @@ test('preset section: copying locally leaves the preset out and says so (it is o
   await page.fill('#f-name', 'Jane');
   await page.fill('#f-title', 'CTO');
   await page.fill('#f-ctaLink', 'calendly.com/jane');
-  await page.locator('#presetField button[data-preset="preset-1"]').click();
+  await page.locator('#presetField button[data-preset="cc-product-suite"]').click();
   await page.click('#copyBtn');
   await expect(page.locator('#actionMsg')).toContainText('The preset image was left out');
   const html = await clipboardHtml(page);
@@ -569,10 +573,10 @@ test('preset section: copying locally leaves the preset out and says so (it is o
 });
 
 test('serves the preset images', async ({ request }) => {
-  for (const f of ['preset-1.png', 'preset-2.png', 'preset-3.png']) {
+  for (const f of PRESET_FILES) {
     const res = await request.get(`/presets/${f}`);
     expect(res.status()).toBe(200);
-    expect(res.headers()['content-type']).toContain('image/png');
+    expect(res.headers()['content-type']).toContain(f.endsWith('.gif') ? 'image/gif' : 'image/png');
   }
 });
 
