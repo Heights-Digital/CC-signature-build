@@ -41,13 +41,13 @@ describe('form → signature data', () => {
   });
 });
 
-describe('the 256 × 128 image', () => {
-  const image = { preview: 'data:image/gif;base64,xx', hosted: 'https://res.cloudinary.com/i.gif', width: 256, height: 77 };
+describe('the 200 × 128 image', () => {
+  const image = { preview: 'data:image/gif;base64,xx', hosted: 'https://res.cloudinary.com/i.gif', width: 200, height: 60 };
 
   it('uses the uploaded image: the local copy in the preview, the hosted one in the email', () => {
     const s = form({ image });
     const e = toSignatureData(s, client, 'email', live);
-    expect(e.image).toEqual({ src: 'https://res.cloudinary.com/i.gif', width: 256, height: 77, alt: 'X Ltd' }); // the size it's shown at, not forced to 256 × 128
+    expect(e.image).toEqual({ src: 'https://res.cloudinary.com/i.gif', width: 200, height: 60, alt: 'X Ltd' }); // the size it's shown at, not forced to 200 × 128
     expect(toSignatureData(s, client, 'preview', live).image?.src).toBe('data:image/gif;base64,xx');
     expect(missingFromEmail(s, live)).toEqual([]);
   });
@@ -117,19 +117,19 @@ describe('preset images', () => {
     for (const x of PRESETS) {
       expect(x.label).toBeTruthy();
       expect(x.src).toMatch(/^\/presets\/.+\.(png|jpe?g|gif)$/);
-      expect(x.width).toBeGreaterThanOrEqual(256);
+      expect(x.width).toBeGreaterThanOrEqual(200);
       expect(x.height).toBeGreaterThanOrEqual(128);
     }
     expect(presetById(p.id)).toBe(p);
     expect(presetById('nope')).toBeUndefined();
     expect(presetById(null)).toBeUndefined();
   });
-  it('makes every preset 2:1, to fill the 256 × 128 image space', () => {
-    for (const x of PRESETS) expect(x.width).toBe(x.height * 2);
+  it('makes every preset 2:1, to fill the 200 × 128 image space', () => {
+    for (const x of PRESETS) expect(x.width * 16).toBe(x.height * 25);
   });
-  it('shows in the preview straight away, from this site, at 256 × 128', () => {
+  it('shows in the preview straight away, from this site, at 200 × 128', () => {
     const d = toSignatureData(form({ preset: p.id }), client, 'preview', local);
-    expect(d.image).toEqual({ src: `http://localhost:5173${p.src}`, width: 256, height: 128, alt: 'X Ltd' });
+    expect(d.image).toEqual({ src: `http://localhost:5173${p.src}`, width: 200, height: 128, alt: 'X Ltd' });
     expect(d.imagePlaceholder).toBeUndefined();
   });
   it('goes into the email as a full public link on the live site', () => {

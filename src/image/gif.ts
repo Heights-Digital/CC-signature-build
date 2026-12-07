@@ -3,7 +3,7 @@ import { applyPalette, GIFEncoder, quantize } from 'gifenc';
 import { fitRatio, imageDisplaySize, MAX_GIF_BYTES } from './check';
 
 /** A GIF is stored at up to twice the size it is shown (sharp on high-density screens), then tried smaller if the file is still heavy. */
-export const GIF_SIZES = [2, 1.5, 1]; // times the size it is shown at (512 × 256, 384 × 192, 256 × 128 for a 2:1 GIF)
+export const GIF_SIZES = [2, 1.5, 1]; // times the size it is shown at (400 × 256, 300 × 192, 200 × 128 for a 25:16 GIF)
 
 /** The sizes (times the shown size) worth trying for a GIF of this size: never bigger than the original. */
 export function gifSizesToTry(w: number, h: number): number[] {

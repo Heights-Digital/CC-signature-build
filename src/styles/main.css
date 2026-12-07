@@ -83,12 +83,12 @@ button, input { font: inherit; color: inherit; }
 .done { display: flex; gap: var(--gap-m); align-items: center; }
 .thumb { width: var(--thumb); height: var(--thumb); object-fit: cover; display: block; flex: none; }
 .thumb-square { object-fit: contain; border: var(--border) solid var(--border-subtle); }
-/* Preset images: a row of 2:1 buttons (the shape of the image space), starting with None. The picked one gets a solid outline. */
+/* Preset images: a row of 200:128 buttons (the shape of the image space), starting with None. The picked one gets a solid outline. */
 .presets { gap: var(--gap-s); }
 /* as many per row as fit, sharing the width, so four sit side by side in the form */
 .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--preset-min), 1fr)); gap: var(--gap-s); }
 .preset {
-  width: 100%; aspect-ratio: 2 / 1; padding: 0; margin: 0; cursor: pointer; min-width: 0;
+  width: 100%; aspect-ratio: 200 / 128; padding: 0; margin: 0; cursor: pointer; min-width: 0;
   background: var(--bg-surface); border: var(--border) solid var(--border-subtle); border-radius: var(--radius-box);
   display: flex; align-items: center; justify-content: center; overflow: hidden; transition: box-shadow .15s;
 }

@@ -2,8 +2,8 @@
  * Ready-made images people can pick instead of uploading their own.
  *
  * To add or replace one: put the PNG (or JPG / GIF) in `public/presets/`, then add or edit one line below.
- * Every preset is 2:1, to fill the 256 × 128 image space exactly. `width` and `height` are the file's own size in
- * pixels: make it 512 × 256 (twice the size it is shown at) so it stays sharp on high-density screens.
+ * Every preset is 25:16, to fill the 200 × 128 image space exactly. `width` and `height` are the file's own size in
+ * pixels: make it 400 × 256 (twice the size it is shown at) so it stays sharp on high-density screens.
  *
  * Files live on this site, like the icons: copied signatures link to them. Never delete or rename a file that
  * has been used in a copied signature. Add a new one instead.
@@ -21,9 +21,9 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: 'preset-1', label: 'Preset 1', src: '/presets/preset-1.png', width: 512, height: 256 },
-  { id: 'preset-2', label: 'Preset 2', src: '/presets/preset-2.png', width: 512, height: 256 },
-  { id: 'preset-3', label: 'Preset 3', src: '/presets/preset-3.png', width: 512, height: 256 },
+  { id: 'preset-1', label: 'Preset 1', src: '/presets/preset-1.png', width: 400, height: 256 },
+  { id: 'preset-2', label: 'Preset 2', src: '/presets/preset-2.png', width: 400, height: 256 },
+  { id: 'preset-3', label: 'Preset 3', src: '/presets/preset-3.png', width: 400, height: 256 },
 ];
 
 export const presetById = (id: string | null | undefined): Preset | undefined => PRESETS.find((p) => p.id === id);

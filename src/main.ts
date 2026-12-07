@@ -152,7 +152,7 @@ function start(cfg: ClientConfig) {
     }
   }
 
-  // ---------- 256 × 128 image
+  // ---------- 200 × 128 image
   const imageField = createUploadField($('imageField'), (f) => void addImage(f), {
     remove: () => { state.image = null; imageField.show('empty'); imageField.error(null); schedule(); },
   });
@@ -200,7 +200,7 @@ function start(cfg: ClientConfig) {
     const dim = imageDimensionProblem(r.value.w, r.value.h);
     if (dim) return imageField.error(dim);
     setBusy(true);
-    const shown = imageDisplaySize(r.value.w, r.value.h); // fits inside 256 × 128, keeping its proportions
+    const shown = imageDisplaySize(r.value.w, r.value.h); // fits inside 200 × 128, keeping its proportions
     let blob: Blob;
     let preview: string;
     let name: string;

@@ -17,7 +17,7 @@ export interface ImageState {
 
 export interface FormState {
   values: Record<TextKey, string>;
-  /** The optional image on the right of the signature, shown at up to 256 × 128. */
+  /** The optional image on the right of the signature, shown at up to 200 × 128. */
   image: ImageState | null;
   /** A ready-made image picked from the Preset section (its id). It replaces an uploaded image: only one is ever used. */
   preset: string | null;
@@ -44,7 +44,7 @@ export function toSignatureData(s: FormState, client: ClientConfig, purpose: Pur
   if (preset && image) {
     const shown = imageDisplaySize(preset.width, preset.height);
     d.image = { src: image, width: shown.width, height: shown.height, alt: client.name };
-  } else if (image) d.image = { src: image, width: s.image?.width ?? 256, height: s.image?.height ?? 128, alt: client.name };
+  } else if (image) d.image = { src: image, width: s.image?.width ?? 200, height: s.image?.height ?? 128, alt: client.name };
   else if (purpose === 'preview') d.imagePlaceholder = true;
 
   const website = normaliseUrl(v('website'));

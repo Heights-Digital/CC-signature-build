@@ -5,7 +5,7 @@ import { displayUrl, isEmail, normaliseUrl, telHref } from '../../src/template/f
 const full: SignatureData = {
   name: 'Anastasiia Cherevychna',
   title: 'Designer',
-  image: { src: 'https://res.cloudinary.com/x/image/upload/v1/i.png', width: 256, height: 128, alt: 'Heights Digital' },
+  image: { src: 'https://res.cloudinary.com/x/image/upload/v1/i.png', width: 200, height: 128, alt: 'Heights Digital' },
   website: 'https://heights.digital/',
   emailLine: 'name@heights.digital',
   phone: { display: '+351 912 345 678', href: 'tel:+351912345678' },
@@ -116,20 +116,20 @@ describe('signature HTML is email-safe', () => {
   });
 });
 
-describe('the 256 × 128 image', () => {
+describe('the 200 × 128 image', () => {
   const { image: _image, ...noImage } = full;
-  const withImage = buildSignatureHtml({ ...noImage, image: { src: 'https://res.cloudinary.com/x/image/upload/v1/i.gif', width: 256, height: 128, alt: 'Heights Digital' } });
+  const withImage = buildSignatureHtml({ ...noImage, image: { src: 'https://res.cloudinary.com/x/image/upload/v1/i.gif', width: 200, height: 128, alt: 'Heights Digital' } });
   const rightCell = '<td valign="top" align="right" style="padding:0 0 0 24px;">';
 
-  it('sits in the right-hand cell, at exactly 256 × 128', () => {
-    expect(withImage).toContain(`${rightCell}<img src="https://res.cloudinary.com/x/image/upload/v1/i.gif" width="256" height="128"`);
-    expect(withImage).toContain('style="display:block;width:256px;height:128px;border:0;outline:none;"');
+  it('sits in the right-hand cell, at exactly 200 × 128', () => {
+    expect(withImage).toContain(`${rightCell}<img src="https://res.cloudinary.com/x/image/upload/v1/i.gif" width="200" height="128"`);
+    expect(withImage).toContain('style="display:block;width:200px;height:128px;border:0;outline:none;"');
     expect(withImage.indexOf('align="right"')).toBeGreaterThan(withImage.indexOf('Anastasiia Cherevychna')); // right of the details
   });
-  it('wraps a shorter image at its own size, not in a 256 × 128 box', () => {
-    const wide = buildSignatureHtml({ ...noImage, image: { src: 'https://res.cloudinary.com/x/i.png', width: 256, height: 64, alt: 'X' } });
-    expect(wide).toContain('width="256" height="64"');
-    expect(wide).toContain('style="display:block;width:256px;height:64px;border:0;outline:none;"');
+  it('wraps a shorter image at its own size, not in a 200 × 128 box', () => {
+    const wide = buildSignatureHtml({ ...noImage, image: { src: 'https://res.cloudinary.com/x/i.png', width: 200, height: 64, alt: 'X' } });
+    expect(wide).toContain('width="200" height="64"');
+    expect(wide).toContain('style="display:block;width:200px;height:64px;border:0;outline:none;"');
     const tall = buildSignatureHtml({ ...noImage, image: { src: 'https://res.cloudinary.com/x/i.png', width: 64, height: 128, alt: 'X' } });
     expect(tall).toContain('width="64" height="128"');
     expect(wide).not.toContain('height:128px;border:0'); // nothing pads it out to 128 tall
@@ -142,7 +142,7 @@ describe('the 256 × 128 image', () => {
   it('shows a grey IMAGE placeholder in the preview, with the same footprint, only when asked', () => {
     const ph = buildSignatureHtml({ name: 'J', title: 'T', imagePlaceholder: true });
     expect(ph).toContain('data-placeholder="image"');
-    expect(ph).toContain('width:256px;height:128px');
+    expect(ph).toContain('width:200px;height:128px');
     expect(buildSignatureHtml({ name: 'J', title: 'T' })).not.toContain('data-placeholder');
   });
 });
