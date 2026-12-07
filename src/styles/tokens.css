@@ -130,7 +130,7 @@
   --drop-gap: 10px;
   --upload-pad: 16px;
   --thumb: 72px;
-  --preset: 72px;             /* a preset image button in the Preset section */
+  --preset-min: 84px;         /* narrowest a preset button gets in the Preset section (they grow to share the row, always 2:1 like the image space) */
   --meta-gap: 6px;
   --box-pad: 10px 12px;       /* upload error box */
   --banner-pad: 12px 16px;

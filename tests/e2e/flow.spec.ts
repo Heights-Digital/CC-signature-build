@@ -168,10 +168,10 @@ const pixels = (loc: ReturnType<Page['locator']>, points: [number, number][]) =>
 test('image option: upload a square image, and it goes in at 128 × 128 on white', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
-  // grey placeholder on the right, 128 × 128, until an image is added
+  // grey placeholder on the right, 256 × 128, until an image is added
   const ph = page.locator('#previewInner [data-placeholder="image"]');
   await expect(ph).toHaveText('IMAGE');
-  expect((await ph.boundingBox())!.width).toBe(128);
+  expect((await ph.boundingBox())!.width).toBe(256);
   expect((await ph.boundingBox())!.height).toBe(128);
 
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-square.png'));
@@ -206,17 +206,17 @@ test('image option: a wider image keeps its shape and the signature wraps tightl
   await page.goto('/');
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-wide.png')); // 400 × 200
   await expect(page.locator('#imageField .status')).toBeVisible();
-  const img = page.locator('#previewInner img[width="128"]');
-  await expect(img).toHaveAttribute('height', '64'); // 128 wide, half as tall: not forced into a 128 × 128 box
+  const img = page.locator('#previewInner img[width="256"]');
+  await expect(img).toHaveAttribute('height', '128'); // 2:1 fills the whole 256 × 128 space
   const box = (await img.boundingBox())!;
-  expect([box.width, box.height]).toEqual([128, 64]);
-  // the image itself is 256 × 128 (2× for sharp screens) and entirely the picture: orange from edge to edge
-  const px = await pixels(img, [[128, 64], [128, 2], [128, 125], [2, 64], [253, 64]]);
-  expect(px.size).toEqual([256, 128]);
+  expect([box.width, box.height]).toEqual([256, 128]);
+  // the image itself is 400 × 200 (kept at its own size, it is under 2×) and entirely the picture: orange from edge to edge
+  const px = await pixels(img, [[200, 100], [200, 2], [200, 197], [2, 100], [397, 100]]);
+  expect(px.size).toEqual([400, 200]);
   for (const p of px.at) expect(p.slice(0, 3)).toEqual([255, 120, 0]);
 });
 
-test('image option: an image shorter than 128 px tall is shown at its own height, and the right-hand cell hugs it', async ({ page }) => {
+test('image option: an image wider than 2:1 is shown at its own height, and the right-hand cell hugs it', async ({ page }) => {
   await fakeCloudinary(page);
   await page.goto('/');
   await page.fill('#f-name', 'Jane');
@@ -225,10 +225,10 @@ test('image option: an image shorter than 128 px tall is shown at its own height
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-short.png')); // 300 × 90
   await expect(page.locator('#imageField .error')).toBeHidden(); // no more "too small" for a short image
   await expect(page.locator('#imageField .status')).toBeVisible();
-  const img = page.locator('#previewInner img[width="128"]');
-  await expect(img).toHaveAttribute('height', '38');
+  const img = page.locator('#previewInner img[width="256"]');
+  await expect(img).toHaveAttribute('height', '77');
   const box = (await img.boundingBox())!;
-  expect([box.width, box.height]).toEqual([128, 38]); // exactly the picture: no 128 × 128 box with blank space under it
+  expect([box.width, box.height]).toEqual([256, 77]); // exactly the picture: no 256 × 128 box with blank space under it
   // it stays on the right and level with the top, however short it is
   const where = await img.evaluate((i) => {
     const t = (document.querySelector('#previewInner > table') as HTMLElement).getBoundingClientRect(), r = i.getBoundingClientRect();
@@ -238,8 +238,8 @@ test('image option: an image shorter than 128 px tall is shown at its own height
   await page.click('#copyBtn');
   await expect(page.locator('#actionMsg')).toContainText('Copied');
   const html = await clipboardHtml(page);
-  expect(html).toContain(`<img src="${HOSTED}" width="128" height="38"`);
-  expect(html).toMatch(/width:\s?128px;\s?height:\s?38px;/); // Chrome may reformat the copied styles (adds spaces)
+  expect(html).toContain(`<img src="${HOSTED}" width="256" height="77"`);
+  expect(html).toMatch(/width:\s?256px;\s?height:\s?77px;/); // Chrome may reformat the copied styles (adds spaces)
 });
 
 test('image option: a GIF is accepted, kept animated, and uploaded exactly as it was', async ({ page }) => {
@@ -321,13 +321,13 @@ async function noisyGif(w: number, h: number, frames: number) {
   return Buffer.from(enc.bytes());
 }
 
-test('image option: a GIF that isn’t square is shrunk proportionately to fit 128 × 128, and stays animated', async ({ page }) => {
+test('image option: a GIF that isn’t square is shrunk proportionately to fit 256 × 128, and stays animated', async ({ page }) => {
   await fakeCloudinary(page);
   await captureUploads(page);
   await page.goto('/');
   const fs = await import('node:fs');
 
-  // 600 × 100 (6 : 1) was refused before; now it's shrunk to 256 × 43 (shown at 128 × 21) with all its frames and timings
+  // 600 × 100 (6 : 1): shrunk to 512 × 85 (twice its shown size of 256 × 43) with all its frames and timings
   const banner = fs.readFileSync(fx('anim-banner.gif'));
   const before = await gifInfo(banner);
   expect([before.width, before.height]).toEqual([600, 100]);
@@ -338,25 +338,26 @@ test('image option: a GIF that isn’t square is shrunk proportionately to fit 1
   expect(sent).toHaveLength(1);
   const after = await gifInfo(Buffer.from(sent[0].b64, 'base64'));
   expect([sent[0].name, sent[0].type]).toEqual(['image.gif', 'image/gif']);
-  expect([after.width, after.height]).toEqual([256, 43]);
+  expect([after.width, after.height]).toEqual([512, 85]);
   expect(after.frames).toBe(before.frames);
   expect(after.frames).toBeGreaterThan(1);
   expect(after.delays).toEqual(before.delays.map((d) => d || 100));
-  let img = page.locator('#previewInner img[width="128"]');
-  await expect(img).toHaveAttribute('height', '21');
+  let img = page.locator('#previewInner img[width="256"]');
+  await expect(img).toHaveAttribute('height', '43');
   await expect(img).toHaveAttribute('src', /^data:image\/gif/);
 
-  // the signature wraps tightly around the short image: the image box really is 128 × 21, not 128 × 128
+  // the signature wraps tightly around the short image: the image box really is 256 × 43, not 256 × 128
   const box = (await img.boundingBox())!;
-  expect([Math.round(box.width), Math.round(box.height)]).toEqual([128, 21]);
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([256, 43]);
 
-  // a 300 × 150 GIF: shrunk to 256 × 128, shown at 128 × 64
+  // a 300 × 150 GIF is 2:1 and under twice its shown size, so it is uploaded exactly as it was, and shown at 256 × 128
   await page.locator('#imageField input[type=file]').setInputFiles(fx('anim-wide.gif'));
-  await expect(img).toHaveAttribute('height', '64');
+  await expect(img).toHaveAttribute('height', '128');
   await expect.poll(async () => (await sentFiles(page)).length).toBe(2);
   sent = await sentFiles(page);
+  expect(Buffer.from(sent[1].b64, 'base64').equals(fs.readFileSync(fx('anim-wide.gif')))).toBe(true);
   const wide = await gifInfo(Buffer.from(sent[1].b64, 'base64'));
-  expect([wide.width, wide.height]).toEqual([256, 128]);
+  expect([wide.width, wide.height]).toEqual([300, 150]);
 
   // a tall one: 100 × 600 would be 21 × 128 (made by turning the banner's shape around)
   const tall = await noisyGif(120, 600, 2);
@@ -384,7 +385,7 @@ test('image option: a big GIF is shrunk to a light file; one that’s still too 
   await page.goto('/');
   const input = page.locator('#imageField input[type=file]');
 
-  // 800 × 500, over 2 MB: used to be refused as too heavy, now shrunk to 256 × 160 and well under 1 MB
+  // 800 × 500, over 2 MB: used to be refused as too heavy, now shrunk (shown at 205 × 128) and well under 1 MB
   const big = await noisyGif(800, 500, 6);
   expect(big.length).toBeGreaterThan(1024 * 1024);
   await input.setInputFiles({ name: 'big.gif', mimeType: 'image/gif', buffer: big });
@@ -394,8 +395,8 @@ test('image option: a big GIF is shrunk to a light file; one that’s still too 
   const bytes = Buffer.from(sent[0].b64, 'base64');
   expect(bytes.length).toBeLessThan(1024 * 1024);
   const info = await gifInfo(bytes);
-  expect([info.width, info.height, info.frames]).toEqual([256, 160, 6]);
-  await expect(page.locator('#previewInner img[width="128"]')).toHaveAttribute('height', '80');
+  expect([info.width, info.height, info.frames]).toEqual([410, 256, 6]);
+  await expect(page.locator('#previewInner img[width="205"]')).toHaveAttribute('height', '128');
 
   // 120 frames that are already 128 × 128, so there is nothing to shrink and it is still over 1 MB: explained, nothing uploaded
   const heavy = await noisyGif(128, 128, 120);
@@ -412,7 +413,7 @@ test('image option: a big GIF is shrunk to a light file; one that’s still too 
   expect(uploads).toHaveLength(1);
 });
 
-test('image option: a still image smaller than 128 px is still refused as blurry', async ({ page }) => {
+test('image option: a still image smaller than 256 × 128 is still refused as blurry', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-small.png')); // 100 × 100
@@ -420,106 +421,137 @@ test('image option: a still image smaller than 128 px is still refused as blurry
   expect(uploads).toHaveLength(0);
 });
 
-test('preset section: sits below the Image upload, and starts with nothing picked', async ({ page }) => {
+test('preset section: sits below the Image upload, with None first and picked, then the presets', async ({ page }) => {
   await page.goto('/');
   const field = page.locator('#presetField');
   await expect(field.locator('.label')).toHaveText('Preset (optional)');
   const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
   expect(await y('#imageField')).toBeLessThan(await y('#presetField'));
   expect(await y('#presetField')).toBeLessThan(await y('[data-section="contact"]'));
-  await expect(page.locator('#presetField')).toHaveCount(1);
   await expect(page.locator('[data-section="personal"] #presetField')).toHaveCount(1);
   const buttons = field.locator('button.preset');
-  await expect(buttons).toHaveCount(3);
-  await expect(buttons).toHaveText(['', '', '']);
-  for (const b of await buttons.all()) {
+  await expect(buttons).toHaveCount(4);
+  await expect(buttons.first()).toHaveText('None');
+  await expect(buttons.first()).toHaveAttribute('data-preset', 'none');
+  // None is the default: picked on first load, the presets are not
+  await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
+  for (const b of (await buttons.all()).slice(1)) {
     await expect(b).toHaveAttribute('aria-pressed', 'false');
+    await expect(b).toHaveText('');
     await expect(b.locator('img')).toHaveJSProperty('complete', true); // every thumbnail loads
-    expect(await b.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    expect(await b.locator('img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([512, 256]); // 2:1, twice the shown size
+  }
+  // every button is 2:1, like the image space (None as well, so the row lines up)
+  for (const b of await buttons.all()) {
+    const box = (await b.boundingBox())!;
+    expect(Math.round(box.width / box.height)).toBe(2);
   }
   await expect(page.locator('#previewInner [data-placeholder="image"]')).toHaveText('IMAGE');
 });
 
-test('preset section: picking one shows it in the signature at once, and picking it again takes it out', async ({ page }) => {
+test('preset section: picking one shows it in the signature at once; only None takes it out', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
   const pick = (n: number) => page.locator(`#presetField button[data-preset="preset-${n}"]`);
-  const img = page.locator('#previewInner img[src$="/presets/preset-1.png"]');
+  const none = page.locator('#presetField button[data-preset="none"]');
+  const img = (n: number) => page.locator(`#previewInner img[src$="/presets/preset-${n}.png"]`);
 
   await pick(1).click();
   await expect(pick(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(img).toBeVisible();
-  await expect(img).toHaveAttribute('width', '128');
-  await expect(img).toHaveAttribute('height', '128');
+  await expect(none).toHaveAttribute('aria-pressed', 'false');
+  await expect(img(1)).toBeVisible();
+  await expect(img(1)).toHaveAttribute('width', '256');
+  await expect(img(1)).toHaveAttribute('height', '128');
+  const box = (await img(1).boundingBox())!;
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([256, 128]);
   await expect(page.locator('#previewInner [data-placeholder]')).toHaveCount(0);
-  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(256); // it really loads
+  await expect.poll(() => img(1).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(512); // it really loads
 
   // only one is picked at a time
   await pick(2).click();
   await expect(pick(2)).toHaveAttribute('aria-pressed', 'true');
   await expect(pick(1)).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toBeVisible();
-  await expect(img).toHaveCount(0);
+  await expect(img(2)).toBeVisible();
+  await expect(img(1)).toHaveCount(0);
 
-  // a wide one keeps its shape: 256 × 160 is shown at 128 × 80, and the right-hand cell hugs it
-  await pick(3).click();
-  const wide = page.locator('#previewInner img[src$="/presets/preset-3.png"]');
-  await expect(wide).toHaveAttribute('width', '128');
-  await expect(wide).toHaveAttribute('height', '80');
-  const box = (await wide.boundingBox())!;
-  expect([Math.round(box.width), Math.round(box.height)]).toEqual([128, 80]);
+  // clicking the picked one again no longer removes it
+  await pick(2).click();
+  await expect(pick(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(img(2)).toBeVisible();
 
-  // again: gone, and the grey placeholder is back
-  await pick(3).click();
-  await expect(pick(3)).toHaveAttribute('aria-pressed', 'false');
-  await expect(wide).toHaveCount(0);
+  // None removes it: the grey placeholder is back, and None is picked again
+  await none.click();
+  await expect(none).toHaveAttribute('aria-pressed', 'true');
+  await expect(pick(2)).toHaveAttribute('aria-pressed', 'false');
+  await expect(img(2)).toHaveCount(0);
   await expect(page.locator('#previewInner [data-placeholder="image"]')).toHaveText('IMAGE');
+  await none.click(); // already picked: nothing changes
+  await expect(none).toHaveAttribute('aria-pressed', 'true');
   expect(uploads).toHaveLength(0); // presets are never uploaded
 });
 
 test('preset section: works with the keyboard, and in the dark preview', async ({ page }) => {
   await page.goto('/');
-  const first = page.locator('#presetField button.preset').first();
+  const first = page.locator('#presetField button[data-preset="preset-1"]');
+  const none = page.locator('#presetField button[data-preset="none"]');
   await first.focus();
   await page.keyboard.press('Enter');
   await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Shift+Tab'); // back to None
+  await expect(none).toBeFocused();
   await page.keyboard.press('Space');
+  await expect(none).toHaveAttribute('aria-pressed', 'true');
   await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
   await page.click('[data-theme-btn="dark"]');
   await expect(page.locator('#previewInner img[src$="/presets/preset-1.png"]')).toBeVisible();
 });
 
-test('preset section: a preset and an uploaded image replace each other', async ({ page }) => {
+test('preset section: a preset and an uploaded image replace each other; None leaves an upload alone', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
   const pick = (n: number) => page.locator(`#presetField button[data-preset="preset-${n}"]`);
+  const none = page.locator('#presetField button[data-preset="none"]');
 
-  // upload first, then a preset: the preset takes over and the upload box is empty again
+  // upload first: None stays picked (no preset), and choosing None doesn't remove the upload
   await addImage(page, 'image-square.png');
   await expect(page.locator('#previewInner img[width="128"]').first()).toHaveAttribute('src', /^data:image\/png/);
+  await expect(none).toHaveAttribute('aria-pressed', 'true');
+  await none.click();
+  await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(1);
+
+  // then a preset: the preset takes over and the upload box is empty again
   await pick(2).click();
   await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toBeVisible();
   await expect(page.locator('#imageField [data-state="done"]')).toBeHidden();
   await expect(page.locator('#imageField [data-state="empty"]')).toBeVisible();
   await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(0);
 
-  // then upload: the upload takes over and no preset stays picked
+  // None now leaves nothing but the placeholder (the upload isn't brought back)
+  await none.click();
+  await expect(page.locator('#previewInner [data-placeholder="image"]')).toBeVisible();
+
+  // upload after a preset: the upload takes over and None is picked again
+  await pick(2).click();
   await addImage(page, 'image-square.png');
   await expect(pick(2)).toHaveAttribute('aria-pressed', 'false');
+  await expect(none).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#previewInner img[src$="/presets/preset-2.png"]')).toHaveCount(0);
   await expect(page.locator('#previewInner img[src^="data:image"]')).toHaveCount(1);
   expect(uploads).toHaveLength(2);
 
-  // the presets can't be clicked while an upload is still running
+  // the buttons can't be clicked while an upload is still running
   await page.route('https://api.cloudinary.com/**', async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
     await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ secure_url: HOSTED }) });
   });
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-square.png'));
   await expect(pick(1)).toBeDisabled();
+  await expect(none).toBeDisabled();
   await expect(page.locator('#imageField .status')).toBeVisible({ timeout: 10000 });
   await expect(pick(1)).toBeEnabled();
+  await expect(none).toBeEnabled();
 });
 
 test('preset section: copying locally leaves the preset out and says so (it is only public on the live site)', async ({ page }) => {
@@ -558,13 +590,13 @@ test('image option: sits flush top-right, on desktop and on phones', async ({ pa
     await page.fill('#f-name', 'Anastasiia Cherevychna');
     await page.fill('#f-title', 'Designer');
   await page.fill('#f-ctaLink', 'calendly.com/jane');
-        await page.locator('#imageField input[type=file]').setInputFiles(fx('image-square.png'));
+    await page.locator('#imageField input[type=file]').setInputFiles(fx('image-wide.png')); // the widest it can be: 256 × 128
     await expect(page.locator('#imageField .status')).toBeVisible();
-    await expect(page.locator('#previewInner img[width="128"]')).toHaveCount(1);
+    await expect(page.locator('#previewInner img[width="256"]')).toHaveCount(1);
     const image = await gap();
     expect(image.fromRight, `right edge at ${width} px`).toBe(0);
     expect(image.fromTop, `top edge at ${width} px`).toBe(0);
-    expect([image.w, image.h]).toEqual([128, 128]);
+    expect([image.w, image.h]).toEqual([256, 128]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
   }

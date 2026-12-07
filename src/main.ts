@@ -135,7 +135,7 @@ function start(cfg: ClientConfig) {
 
   const busy = { image: false };
   /** Marks an image upload as running or finished. Presets are switched off meanwhile, so the latest choice can't be overwritten. */
-  const setBusy = (on: boolean) => { busy.image = on; presetButtons.forEach((b) => (b.disabled = on)); };
+  const setBusy = (on: boolean) => { busy.image = on; allPresetButtons.forEach((b) => (b.disabled = on)); };
 
   /** Uploads if hosting is set up. Returns the URL, '' when hosting is off, or false on failure. */
   async function host(blob: Blob, name: string, field: ReturnType<typeof createUploadField>): Promise<string | false> {
@@ -152,12 +152,20 @@ function start(cfg: ClientConfig) {
     }
   }
 
-  // ---------- 128 × 128 image
+  // ---------- 256 × 128 image
   const imageField = createUploadField($('imageField'), (f) => void addImage(f), {
     remove: () => { state.image = null; imageField.show('empty'); imageField.error(null); schedule(); },
   });
 
   // ---------- preset images (ready-made, from src/image/presets.ts)
+  // "None" comes first and is picked until a preset is: it means no preset, so the signature has just what was uploaded (or the placeholder).
+  const noneButton = document.createElement('button');
+  noneButton.type = 'button';
+  noneButton.className = 'preset preset-none';
+  noneButton.dataset.preset = 'none';
+  noneButton.textContent = 'None';
+  noneButton.addEventListener('click', () => choosePreset(null));
+  $('presetGrid').append(noneButton);
   const presetButtons = PRESETS.map((p) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -165,7 +173,6 @@ function start(cfg: ClientConfig) {
     b.dataset.preset = p.id;
     b.title = p.label;
     b.setAttribute('aria-label', p.label);
-    b.setAttribute('aria-pressed', 'false');
     const img = new Image();
     img.src = resolveAsset(p.src);
     img.alt = '';
@@ -174,12 +181,14 @@ function start(cfg: ClientConfig) {
     $('presetGrid').append(b);
     return b;
   });
+  const allPresetButtons = [noneButton, ...presetButtons];
   if (!PRESETS.length) $('presetField').hidden = true;
-  const showPreset = () => presetButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset)));
-  /** Picking a preset puts it in the signature at once and replaces an uploaded image; picking it again takes it out. */
-  function choosePreset(id: string) {
-    state.preset = state.preset === id ? null : id;
-    if (state.preset) { state.image = null; imageField.show('empty'); imageField.error(null); }
+  const showPreset = () => allPresetButtons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.preset === 'none' ? null : b.dataset.preset) === state.preset)));
+  showPreset();
+  /** Picking a preset puts it in the signature at once and replaces an uploaded image. None takes the preset out (an upload stays). */
+  function choosePreset(id: string | null) {
+    state.preset = id;
+    if (id) { state.image = null; imageField.show('empty'); imageField.error(null); }
     showPreset();
     schedule();
   }
@@ -191,7 +200,7 @@ function start(cfg: ClientConfig) {
     const dim = imageDimensionProblem(r.value.w, r.value.h);
     if (dim) return imageField.error(dim);
     setBusy(true);
-    const shown = imageDisplaySize(r.value.w, r.value.h); // fits inside 128 × 128, keeping its proportions
+    const shown = imageDisplaySize(r.value.w, r.value.h); // fits inside 256 × 128, keeping its proportions
     let blob: Blob;
     let preview: string;
     let name: string;

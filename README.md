@@ -13,8 +13,8 @@ A web tool that lets each client's team make a consistent email signature: fill 
 1. Copy `clients/heights.json` to `clients/<client-id>.json` (lowercase, dashes, e.g. `acme-studio`).
 2. Change `id` (must match the file name) and `name`.
 3. Choose what to pre-fill in `defaults`, what to fix in `locked`, and anything extra in `required`.
-4. There's no company logo setting: people can add an optional **Image** (JPG, PNG or GIF), shown at up to 128 × 128 on the right of the signature, keeping its proportions. The preview shows an IMAGE placeholder until they do.
-5. Under the Image upload there's an optional **Preset** section: ready-made images people can pick instead of uploading one. They show in the preview at once. Picking a preset replaces an uploaded image (and the other way round), and clicking the picked one again removes it. The list is in `src/image/presets.ts`, with the files in `public/presets/`.
+4. There's no company logo setting: people can add an optional **Image** (JPG, PNG or GIF), shown at up to 256 × 128 on the right of the signature, keeping its proportions (a 2:1 image fills the space; squarer ones are narrower). The preview shows an IMAGE placeholder until they do.
+5. Under the Image upload there's an optional **Preset** section: ready-made images people can pick instead of uploading one. They show in the preview at once. Picking a preset replaces an uploaded image (and the other way round); choosing None removes the preset. **None** (picked on first load) means no preset. Every preset is 2:1 (512 × 256 px files). The list is in `src/image/presets.ts`, with the files in `public/presets/`.
 5. Run `npm test`. It checks every client file and explains any mistake.
 6. Commit. The client's link is `…/<client-id>`.
 

@@ -5,7 +5,7 @@ import { explain } from '../../src/upload/cloudinary';
 
 const bytes = (s: string) => new Uint8Array([...s].map((c) => c.charCodeAt(0)));
 
-describe('GIFs are accepted only for the 128 × 128 image', () => {
+describe('GIFs are accepted only for the 256 × 128 image', () => {
   it('recognises a GIF by its first bytes', () => {
     expect(sniffBytes(bytes('GIF89a\x00\x01'))).toBe('gif');
     expect(sniffBytes(bytes('GIF87a\x00\x01'))).toBe('gif');
@@ -40,38 +40,52 @@ describe('GIFs are accepted only for the 128 × 128 image', () => {
   });
 });
 
-describe('the image option is shown at up to 128 × 128, keeping its proportions', () => {
-  it('shows a square image at exactly 128 × 128', () => {
+describe('the image option is shown at up to 256 × 128, keeping its proportions', () => {
+  it('shows a 2:1 image at exactly 256 × 128', () => {
+    expect(imageDisplaySize(512, 256)).toEqual({ width: 256, height: 128 });
+    expect(imageDisplaySize(400, 200)).toEqual({ width: 256, height: 128 });
+    expect(imageDisplaySize(256, 128)).toEqual({ width: 256, height: 128 });
+  });
+  it('shows a square image at 128 × 128, the full height', () => {
     expect(imageDisplaySize(256, 256)).toEqual({ width: 128, height: 128 });
     expect(imageDisplaySize(1000, 1000)).toEqual({ width: 128, height: 128 });
   });
-  it('shows a shorter image at its own height, so the signature wraps tightly around it', () => {
-    expect(imageDisplaySize(400, 200)).toEqual({ width: 128, height: 64 });
-    expect(imageDisplaySize(300, 90)).toEqual({ width: 128, height: 38 });
-    expect(imageDisplaySize(128, 90)).toEqual({ width: 128, height: 90 });
+  it('shows a wider-than-2:1 image at its own height, so the signature wraps tightly around it', () => {
+    expect(imageDisplaySize(300, 90)).toEqual({ width: 256, height: 77 });
+    expect(imageDisplaySize(256, 90)).toEqual({ width: 256, height: 90 });
   });
   it('shows a taller image at its own width', () => {
     expect(imageDisplaySize(200, 400)).toEqual({ width: 64, height: 128 });
     expect(imageDisplaySize(90, 300)).toEqual({ width: 38, height: 128 });
   });
-  it('never shows it bigger than 128 on either side, or squashes it', () => {
-    for (const [w, h] of [[640, 480], [333, 500], [4000, 1100], [129, 128]]) {
+  it('never shows it bigger than 256 wide or 128 tall, or squashes it', () => {
+    for (const [w, h] of [[640, 480], [333, 500], [4000, 1100], [257, 128], [1024, 300]]) {
       const d = imageDisplaySize(w, h);
-      expect(Math.max(d.width, d.height)).toBe(128);
+      expect(d.width).toBeLessThanOrEqual(256);
+      expect(d.height).toBeLessThanOrEqual(128);
+      expect(d.width === 256 || d.height === 128).toBe(true); // it fills the box on at least one side
       expect(Math.abs(d.width / d.height - w / h)).toBeLessThan(0.05);
     }
   });
 });
 
-describe('128 × 128 image size checks', () => {
-  it('asks for at least 128 px on the longest side (so it stays sharp)', () => {
+describe('256 × 128 image size checks', () => {
+  it('asks for at least 256 px wide or 128 px tall (so it stays sharp)', () => {
     expect(imageDimensionProblem(100, 100)?.what).toMatch(/only 100×100 px/);
-    expect(imageDimensionProblem(127, 90)?.what).toMatch(/only 127×90 px/);
+    expect(imageDimensionProblem(255, 127)?.what).toMatch(/only 255×127 px/);
+    expect(imageDimensionProblem(256, 127)).toBeNull();
+    expect(imageDimensionProblem(100, 128)).toBeNull();
     expect(imageDimensionProblem(128, 128)).toBeNull();
+  });
+  it('says what size to use, in the new shape', () => {
+    const p = imageDimensionProblem(100, 100)!;
+    expect(p.what).toContain('256 × 128');
+    expect(p.fix).toContain('256 px wide or 128 px tall');
+    expect(p.fix).toContain('512 × 256');
   });
   it('accepts an image shorter than 128 px, as long as its width is enough', () => {
     expect(imageDimensionProblem(300, 90)).toBeNull();
-    expect(imageDimensionProblem(128, 90)).toBeNull();
+    expect(imageDimensionProblem(256, 90)).toBeNull();
     expect(imageDimensionProblem(90, 300)).toBeNull();
   });
   it('accepts any ordinary shape, GIFs included', () => {
@@ -91,23 +105,27 @@ describe('128 × 128 image size checks', () => {
 });
 
 describe('how a GIF is shrunk to fit', () => {
-  it('shows a wide or tall one at 128 on its long side, keeping its proportions', () => {
-    expect(imageDisplaySize(600, 100)).toEqual({ width: 128, height: 21 });
+  it('shows a wide or tall one inside 256 × 128, keeping its proportions', () => {
+    expect(imageDisplaySize(600, 100)).toEqual({ width: 256, height: 43 });
     expect(imageDisplaySize(100, 600)).toEqual({ width: 21, height: 128 });
-    expect(imageDisplaySize(300, 150)).toEqual({ width: 128, height: 64 });
+    expect(imageDisplaySize(300, 150)).toEqual({ width: 256, height: 128 });
   });
   it('stores it at up to twice that size, with the same proportions, trying smaller if the file is heavy', () => {
-    expect(imageDisplaySize(600, 100, 256)).toEqual({ width: 256, height: 43 });
-    expect(gifSizesToTry(600, 100)).toEqual([256, 192, 128]);
+    expect(imageDisplaySize(600, 100, 2)).toEqual({ width: 512, height: 85 });
+    expect(imageDisplaySize(600, 100, 1.5)).toEqual({ width: 384, height: 64 });
+    expect(gifSizesToTry(600, 100)).toEqual([2, 1.5, 1]);
   });
   it('never makes a GIF bigger than it was', () => {
-    expect(gifSizesToTry(200, 100)).toEqual([192, 128]);
-    expect(gifSizesToTry(130, 130)).toEqual([128]);
+    expect(gifSizesToTry(400, 200)).toEqual([1.5, 1]);
+    expect(gifSizesToTry(300, 150)).toEqual([1]);
+    expect(gifSizesToTry(256, 128)).toEqual([1]);
+    expect(gifSizesToTry(200, 100)).toEqual([]);
   });
   it('leaves a GIF that is already small and light exactly as it was', () => {
+    expect(gifFitsAsIs(512, 256, 500_000)).toBe(true);
     expect(gifFitsAsIs(256, 256, 500_000)).toBe(true);
-    expect(gifFitsAsIs(200, 100, MAX_GIF_BYTES)).toBe(true);
-    expect(gifFitsAsIs(257, 100, 1000)).toBe(false); // too big
-    expect(gifFitsAsIs(256, 256, MAX_GIF_BYTES + 1)).toBe(false); // too heavy
+    expect(gifFitsAsIs(400, 200, MAX_GIF_BYTES)).toBe(true);
+    expect(gifFitsAsIs(513, 200, 1000)).toBe(false); // too big
+    expect(gifFitsAsIs(512, 256, MAX_GIF_BYTES + 1)).toBe(false); // too heavy
   });
 });

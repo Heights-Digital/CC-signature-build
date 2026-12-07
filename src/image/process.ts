@@ -1,4 +1,4 @@
-import { damaged, IMAGE_SIZE, sizeProblem, sniffBytes, typeProblem, unreadable, type Kind, type Problem } from './check';
+import { damaged, fitRatio, sizeProblem, sniffBytes, typeProblem, unreadable, type Kind, type Problem } from './check';
 
 export interface LoadedImage {
   img: HTMLImageElement;
@@ -54,7 +54,7 @@ export async function loadImageFile(file: File, opts: { gif?: boolean } = {}): P
  * would darken them in dark mode. (GIFs skip this and are used as they are, so they keep moving.)
  */
 export function renderImage(img: HTMLImageElement, display: { width: number; height: number }): HTMLCanvasElement {
-  const k = Math.min(2, Math.max(img.naturalWidth, img.naturalHeight) / IMAGE_SIZE);
+  const k = Math.min(2, fitRatio(img.naturalWidth, img.naturalHeight));
   const c = document.createElement('canvas');
   c.width = Math.round(display.width * k);
   c.height = Math.round(display.height * k);

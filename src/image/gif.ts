@@ -1,18 +1,18 @@
 import { decompressFrames, parseGIF } from 'gifuct-js';
 import { applyPalette, GIFEncoder, quantize } from 'gifenc';
-import { imageDisplaySize, MAX_GIF_BYTES, IMAGE_SIZE } from './check';
+import { fitRatio, imageDisplaySize, MAX_GIF_BYTES } from './check';
 
 /** A GIF is stored at up to twice the size it is shown (sharp on high-density screens), then tried smaller if the file is still heavy. */
-export const GIF_SIZES = [IMAGE_SIZE * 2, IMAGE_SIZE * 1.5, IMAGE_SIZE]; // longest side, px
+export const GIF_SIZES = [2, 1.5, 1]; // times the size it is shown at (512 × 256, 384 × 192, 256 × 128 for a 2:1 GIF)
 
-/** The longest-side sizes worth trying for a GIF of this size: never bigger than the original. */
+/** The sizes (times the shown size) worth trying for a GIF of this size: never bigger than the original. */
 export function gifSizesToTry(w: number, h: number): number[] {
-  return GIF_SIZES.filter((s) => s <= Math.max(w, h));
+  return GIF_SIZES.filter((s) => s <= fitRatio(w, h));
 }
 
 /** A GIF can stay exactly as uploaded when it's already no bigger than it needs to be and light enough. */
 export function gifFitsAsIs(w: number, h: number, bytes: number): boolean {
-  return Math.max(w, h) <= GIF_SIZES[0] && bytes <= MAX_GIF_BYTES;
+  return fitRatio(w, h) <= GIF_SIZES[0] && bytes <= MAX_GIF_BYTES;
 }
 
 /**
@@ -37,12 +37,12 @@ const yieldToBrowser = () => new Promise<void>((r) => setTimeout(r));
  * and its timing. Frames are first rebuilt in full (GIF frames are often only the part that changed),
  * then put on white, as for still images, so a see-through GIF doesn't turn dark in an email app's dark mode.
  */
-export async function resizeGif(buf: ArrayBuffer, longest: number, onFrame?: (done: number, total: number) => void): Promise<Blob> {
+export async function resizeGif(buf: ArrayBuffer, times: number, onFrame?: (done: number, total: number) => void): Promise<Blob> {
   const gif = parseGIF(buf);
   const frames = decompressFrames(gif, true);
   const W = gif.lsd.width;
   const H = gif.lsd.height;
-  const { width: outW, height: outH } = imageDisplaySize(W, H, longest);
+  const { width: outW, height: outH } = imageDisplaySize(W, H, times);
 
   const full = document.createElement('canvas');
   full.width = W;
