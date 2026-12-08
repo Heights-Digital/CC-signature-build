@@ -25,7 +25,7 @@
           <h3 class="h3">Personal Details</h3>
           <div data-fields="personal"></div>
 
-          <!-- Right-hand side of the signature: an optional image, shown at up to 128 × 128. -->
+          <!-- Right-hand side of the signature: an optional image, shown at up to 200 × 128. -->
           <div class="field upload" id="imageField" data-field="image">
             <span class="label" id="imageLabel">Image (optional)</span>
             <p class="hint hint-top" id="imageNote">Each recipient’s email app applies its own dark mode, so check your image works on both.</p>
@@ -50,8 +50,15 @@
               </div>
             </div>
             <div class="error" role="alert"></div>
-            <p class="hint">Shown at up to 128 × 128 px, on the right. A wider or taller image keeps its shape, and the signature wraps around it. Give it its own background so it looks right in dark mode. A GIF can be animated, but must be under 1 MB.</p>
+            <p class="hint">Shown at up to 200 × 128 px, on the right. An image in another shape keeps its shape, and the signature wraps around it. Give it its own background so it looks right in dark mode. A GIF can be animated, but must be under 1 MB.</p>
             <input type="file" class="sr-only" accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif" tabindex="-1" aria-hidden="true">
+          </div>
+
+          <!-- Ready-made images, as an alternative to uploading one. The buttons are built from src/image/presets.ts. -->
+          <div class="field presets" id="presetField" data-field="preset">
+            <span class="label" id="presetLabel">Preset (optional)</span>
+            <p class="hint hint-top" id="presetNote">Or pick a ready-made image. It shows in your signature straight away, and replaces an uploaded image. Choose None to use no preset.</p>
+            <div class="preset-grid" id="presetGrid" role="group" aria-labelledby="presetLabel" aria-describedby="presetNote"></div>
           </div>
         </div>
 

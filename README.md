@@ -13,7 +13,8 @@ A web tool that lets each client's team make a consistent email signature: fill 
 1. Copy `clients/heights.json` to `clients/<client-id>.json` (lowercase, dashes, e.g. `acme-studio`).
 2. Change `id` (must match the file name) and `name`.
 3. Choose what to pre-fill in `defaults`, what to fix in `locked`, and anything extra in `required`.
-4. There's no company logo setting: people can add an optional **Image** (JPG, PNG or GIF), shown at up to 128 × 128 on the right of the signature, keeping its proportions. The preview shows an IMAGE placeholder until they do.
+4. There's no company logo setting. The form has an optional **Preset** image (below), shown at up to 200 × 128 on the right of the signature, keeping its proportions (a 25:16 image fills the space; squarer ones are narrower). With None picked, the signature has no image and the preview shows no placeholder. The **Image upload** (JPG, PNG or GIF, from the person's own computer) is switched off for now: the code is all still there, behind `IMAGE_UPLOAD` in `src/features.ts`. To see it, run `npx vite build --mode upload` (or `npm run dev -- --mode upload`); the browser tests marked `[upload]` do this.
+5. The **Preset** section holds ready-made images people can pick. They show in the preview at once, and hovering one shows its name in a tooltip (Product Showcase, Product Showcase - Square). With the upload switched on, picking a preset replaces an uploaded image (and the other way round); choosing None removes the preset. **None** (picked on first load) means no preset. Presets are best at 25:16 (400 × 256 px files); other shapes fit inside the space like an upload. The list is in `src/image/presets.ts`, with the files in `public/presets/`.
 5. Run `npm test`. It checks every client file and explains any mistake.
 6. Commit. The client's link is `…/<client-id>`.
 
@@ -57,7 +58,7 @@ If Playwright can't find a browser, set `PW_CHROMIUM` to a Chromium executable.
 | `clients/` | One settings file per client |
 | `src/template/` | **The email signature HTML.** The fragile part; read the rules at the top of `signature.ts` before changing it |
 | `src/builder/` | The form: field list (`fields.ts`), form → signature data (`data.ts`), upload boxes |
-| `src/image/` | File checks with plain-language errors, resizing (and GIF resizing) |
+| `src/image/` | File checks with plain-language errors, resizing (and GIF resizing), and the preset image list (`presets.ts`) |
 | `src/upload/` | Image hosting (Cloudinary). The only file to change to switch provider or move to signed uploads |
 | `src/config/` | Client file format and loading |
 | `src/styles/tokens.css` | Every design value of the tool's page (colours, font, sizes, corners, spacing). Not the signature's |

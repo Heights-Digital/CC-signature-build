@@ -47,7 +47,7 @@ const WRONG_TYPE: Record<Exclude<Kind, 'jpg' | 'png'>, Problem> = {
   unknown: { what: 'We couldn’t recognise this file as an image.', fix: 'Make sure it’s a JPG or PNG. If it came from a phone or cloud drive, download it fully first.' },
 };
 
-/** `gif: true` is for the 128 × 128 image upload, the only place GIFs are accepted. */
+/** `gif: true` is for the 200 × 128 image upload, the only place GIFs are accepted. */
 export function typeProblem(kind: Kind, fileName: string, opts: { gif?: boolean } = {}): Problem | null {
   if (kind === 'jpg' || kind === 'png' || (kind === 'gif' && opts.gif)) return null;
   const p = { ...WRONG_TYPE[kind] };
@@ -77,24 +77,29 @@ export function gifSizeProblem(bytes: number): Problem | null {
     : null;
 }
 
-export const IMAGE_SIZE = 128; // the largest the image option is shown, on either side, in px
+/** The box the image option is shown inside, in px (7 Dec 2026: was 128 × 128, then 256 × 128). */
+export const IMAGE_W = 200;
+export const IMAGE_H = 128;
+
+/** How many times bigger than its shown size an image is: 1 = exactly the size it is shown at, 2 = twice that. */
+export const fitRatio = (w: number, h: number) => Math.max(w / IMAGE_W, h / IMAGE_H);
 
 /**
- * How big the image is shown: scaled to fit inside 128 × 128, keeping its proportions. A square image is
- * exactly 128 × 128; a wider or taller one is smaller on its short side, and the signature wraps tightly
- * around it (no white bars, nothing stretched or cropped).
+ * How big the image is shown: scaled to fit inside 200 × 128, keeping its proportions. A 25:16 image is exactly
+ * 200 × 128; a squarer or taller one is narrower, and a very wide one is shorter, and the signature wraps tightly
+ * around it (no white bars, nothing stretched or cropped). `times` gives the size to store it at (2 = twice as big).
  */
-export function imageDisplaySize(w: number, h: number, longest = IMAGE_SIZE): { width: number; height: number } {
-  const scale = longest / Math.max(w, h);
+export function imageDisplaySize(w: number, h: number, times = 1): { width: number; height: number } {
+  const scale = (times * 1) / fitRatio(w, h);
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
 }
 
 /** Checks an image for the image option. Any shape is welcome (it keeps its proportions), within reason. */
 export function imageDimensionProblem(w: number, h: number): Problem | null {
-  if (Math.max(w, h) < IMAGE_SIZE)
-    return { what: `This image is only ${w}×${h} px, so it would look blurry at ${IMAGE_SIZE} px.`, fix: `Use one at least ${IMAGE_SIZE} px on its longest side, ideally 256 px.` };
+  if (fitRatio(w, h) < 1)
+    return { what: `This image is only ${w}×${h} px, so it would look blurry at ${IMAGE_W} × ${IMAGE_H} px.`, fix: `Use one at least ${IMAGE_W} px wide or ${IMAGE_H} px tall, ideally ${IMAGE_W * 2} × ${IMAGE_H * 2} px.` };
   if (w / h > MAX_IMAGE_RATIO || h / w > MAX_IMAGE_RATIO)
-    return { what: `This image is very ${w > h ? 'wide' : 'tall'} (${w}×${h} px), so it would be tiny at ${IMAGE_SIZE} px.`, fix: `Use an image that’s closer to square, no more than ${MAX_IMAGE_RATIO} times wider than it is tall (or the other way round).` };
+    return { what: `This image is very ${w > h ? 'wide' : 'tall'} (${w}×${h} px), so it would be tiny at ${IMAGE_W} × ${IMAGE_H} px.`, fix: `Use a less extreme shape: no more than ${MAX_IMAGE_RATIO} times wider than it is tall (or the other way round).` };
   return null;
 }
 

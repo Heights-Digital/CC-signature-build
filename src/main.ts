@@ -7,6 +7,8 @@ import { createUploadField } from './builder/upload-field';
 import { saveFile } from './builder/save-file';
 import { damaged, gifSizeProblem, imageDimensionProblem, imageDisplaySize } from './image/check';
 import { gifFitsAsIs, gifSizesToTry, resizeGif } from './image/gif';
+import { IMAGE_UPLOAD } from './features';
+import { PRESETS } from './image/presets';
 import { blobToDataUrl, loadImageFile, renderImage, toPng } from './image/process';
 import { UploadError, uploadImage } from './upload/cloudinary';
 import { buildSignatureDocument, buildSignatureHtml, buildSignatureText } from './template/signature';
@@ -54,6 +56,7 @@ function start(cfg: ClientConfig) {
   const state: FormState = {
     values: Object.fromEntries(FIELDS.map((f) => [f.key, cfg.defaults?.[f.key] ?? f.initial ?? ''])) as Record<TextKey, string>,
     image: null,
+    preset: null,
   };
   const touched = new Set<TextKey>();
 
@@ -132,6 +135,8 @@ function start(cfg: ClientConfig) {
   }
 
   const busy = { image: false };
+  /** Marks an image upload as running or finished. Presets are switched off meanwhile, so the latest choice can't be overwritten. */
+  const setBusy = (on: boolean) => { busy.image = on; allPresetButtons.forEach((b) => (b.disabled = on)); };
 
   /** Uploads if hosting is set up. Returns the URL, '' when hosting is off, or false on failure. */
   async function host(blob: Blob, name: string, field: ReturnType<typeof createUploadField>): Promise<string | false> {
@@ -148,10 +153,59 @@ function start(cfg: ClientConfig) {
     }
   }
 
-  // ---------- 128 × 128 image
+  // ---------- 200 × 128 image
   const imageField = createUploadField($('imageField'), (f) => void addImage(f), {
     remove: () => { state.image = null; imageField.show('empty'); imageField.error(null); schedule(); },
   });
+
+  // ---------- preset images (ready-made, from src/image/presets.ts)
+  // The Image upload is switched off for now (src/features.ts): hide it, and word the Preset hint without it.
+  $('imageField').hidden = !IMAGE_UPLOAD;
+  if (!IMAGE_UPLOAD) $('presetNote').textContent = 'Pick a ready-made image. It shows in your signature straight away. Choose None to have no image.';
+  // "None" comes first and is picked until a preset is: it means no preset, so the signature has just what was uploaded (or no image).
+  const noneButton = document.createElement('button');
+  noneButton.type = 'button';
+  noneButton.className = 'preset preset-none';
+  noneButton.dataset.preset = 'none';
+  noneButton.textContent = 'None';
+  noneButton.addEventListener('click', () => choosePreset(null));
+  const noneItem = document.createElement('div');
+  noneItem.className = 'preset-item';
+  noneItem.append(noneButton);
+  $('presetGrid').append(noneItem);
+  const presetButtons = PRESETS.map((p) => {
+    const item = document.createElement('div');
+    item.className = 'preset-item';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'preset';
+    b.dataset.preset = p.id;
+    b.setAttribute('aria-label', p.label);
+    const img = new Image();
+    img.src = resolveAsset(p.src);
+    img.alt = '';
+    b.append(img);
+    b.addEventListener('click', () => choosePreset(p.id));
+    // The tooltip appears at once on hover, and for keyboard users on focus. It is decoration: the button's aria-label says the same.
+    const tip = document.createElement('span');
+    tip.className = 'preset-tip';
+    tip.setAttribute('aria-hidden', 'true');
+    tip.textContent = p.label;
+    item.append(b, tip);
+    $('presetGrid').append(item);
+    return b;
+  });
+  const allPresetButtons = [noneButton, ...presetButtons];
+  if (!PRESETS.length) $('presetField').hidden = true;
+  const showPreset = () => allPresetButtons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.preset === 'none' ? null : b.dataset.preset) === state.preset)));
+  showPreset();
+  /** Picking a preset puts it in the signature at once and replaces an uploaded image. None takes the preset out (an upload stays). */
+  function choosePreset(id: string | null) {
+    state.preset = id;
+    if (id) { state.image = null; imageField.show('empty'); imageField.error(null); }
+    showPreset();
+    schedule();
+  }
 
   async function addImage(file: File) {
     imageField.error(null);
@@ -159,8 +213,8 @@ function start(cfg: ClientConfig) {
     if (!r.ok) return imageField.error(r.problem);
     const dim = imageDimensionProblem(r.value.w, r.value.h);
     if (dim) return imageField.error(dim);
-    busy.image = true;
-    const shown = imageDisplaySize(r.value.w, r.value.h); // fits inside 128 × 128, keeping its proportions
+    setBusy(true);
+    const shown = imageDisplaySize(r.value.w, r.value.h); // fits inside 200 × 128, keeping its proportions
     let blob: Blob;
     let preview: string;
     let name: string;
@@ -179,11 +233,11 @@ function start(cfg: ClientConfig) {
             if (!gifSizeProblem(best.size)) break; // light enough; otherwise try a smaller size
           }
         } catch {
-          busy.image = false;
+          setBusy(false);
           return imageField.error(damaged('gif'));
         }
         const heavy = best && gifSizeProblem(best.size);
-        if (!best || heavy) { busy.image = false; return imageField.error(heavy || damaged('gif')); }
+        if (!best || heavy) { setBusy(false); return imageField.error(heavy || damaged('gif')); }
         blob = best;
       }
       preview = await blobToDataUrl(blob);
@@ -195,9 +249,11 @@ function start(cfg: ClientConfig) {
       name = 'image.png';
     }
     const hosted = await host(blob, name, imageField);
-    busy.image = false;
+    setBusy(false);
     if (hosted === false) { state.image = null; imageField.show('empty'); schedule(); return; }
     state.image = { preview, hosted: hosted || undefined, width: shown.width, height: shown.height };
+    state.preset = null; // an uploaded image replaces a preset
+    showPreset();
     imageField.done(preview, r.value.name);
     schedule();
   }
@@ -252,6 +308,7 @@ function start(cfg: ClientConfig) {
       const why = PREVIEW_BUILD ? 'images aren’t hosted in this preview' : !upload ? 'image hosting isn’t set up for this link' : 'it didn’t upload. Try adding it again';
       notes.push(`Your image was left out because ${why}.`);
     }
+    if (missing.includes('preset')) notes.push('The preset image was left out because this page isn’t on a public link yet (it’ll be included once the tool is live).');
     if (missing.includes('icons')) notes.push(`The icons were left out because this page isn’t on a public link yet (they’ll be included once the tool is live).`);
     return [`${prefix} ${notes.join(' ')}`, false];
   }

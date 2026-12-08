@@ -2,6 +2,8 @@
 import type { ClientConfig } from '../config/types';
 import { isEmail, normaliseUrl, telHref } from '../template/format';
 import type { IconKey, SignatureData } from '../template/signature';
+import { imageDisplaySize } from '../image/check';
+import { presetById } from '../image/presets';
 import { CTA_TEXT, type TextKey } from './fields';
 
 export interface ImageState {
@@ -15,8 +17,10 @@ export interface ImageState {
 
 export interface FormState {
   values: Record<TextKey, string>;
-  /** The optional image on the right of the signature, shown at up to 128 × 128. */
+  /** The optional image on the right of the signature, shown at up to 200 × 128. */
   image: ImageState | null;
+  /** A ready-made image picked from the Preset section (its id). It replaces an uploaded image: only one is ever used. */
+  preset: string | null;
 }
 
 export type Purpose = 'preview' | 'email';
@@ -32,10 +36,15 @@ export function toSignatureData(s: FormState, client: ClientConfig, purpose: Pur
 
   const d: SignatureData = { name: v('name') || 'Full Name', title: v('title') || 'Job title' };
 
-  // The image only appears once someone uploads one; until then the preview shows a grey placeholder.
-  const image = img(s.image);
-  if (image) d.image = { src: image, width: s.image?.width ?? 128, height: s.image?.height ?? 128, alt: client.name };
-  else if (purpose === 'preview') d.imagePlaceholder = true;
+  // The image only appears once someone uploads one or picks a preset; with neither (None picked, nothing uploaded) the signature has no image and the preview shows no placeholder.
+  // A preset lives on this site, like the icons, so in an email it needs a public link.
+  const preset = presetById(s.preset);
+  const presetSrc = preset ? resolve(preset.src) : '';
+  const image = preset ? (purpose === 'preview' || isPublic(presetSrc) ? presetSrc : '') : img(s.image);
+  if (preset && image) {
+    const shown = imageDisplaySize(preset.width, preset.height);
+    d.image = { src: image, width: shown.width, height: shown.height, alt: client.name };
+  } else if (image) d.image = { src: image, width: s.image?.width ?? 200, height: s.image?.height ?? 128, alt: client.name };
 
   const website = normaliseUrl(v('website'));
   if (website) d.website = website;
@@ -78,12 +87,13 @@ export const CTA_ARROW_DARK_PATH = '/icons/cta-arrow-dark.png';
 export const ICON_PATH = (k: IconKey) => `/icons/v3/${k}.png`;
 const isPublic = (src: string) => /^https:\/\//.test(src);
 
-export type Missing = 'image' | 'icons';
+export type Missing = 'image' | 'preset' | 'icons';
 
 /** Images that won't make it into the email copy, so we can say so. */
 export function missingFromEmail(s: FormState, resolve: (src: string) => string): Missing[] {
   const out: Missing[] = [];
-  if (s.image && !s.image.hosted) out.push('image');
+  const preset = presetById(s.preset);
+  if (preset) { if (!isPublic(resolve(preset.src))) out.push('preset'); } else if (s.image && !s.image.hosted) out.push('image');
   // The CTA button's arrow chip is always used, and it lives on this site like the contact icons.
   if (!isPublic(resolve(CTA_ARROW_PATH))) out.push('icons');
   return out;

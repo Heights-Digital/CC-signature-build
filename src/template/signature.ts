@@ -18,8 +18,8 @@ export interface SignatureData {
   name: string;
   title: string;
   /**
-   * Optional image on the right: shown at up to 128 × 128, keeping its proportions (`width` and `height`
-   * are the size shown; at least one is 128). `src` is a hosted https PNG, JPG or GIF.
+   * Optional image on the right: shown at up to 200 × 128, keeping its proportions (`width` and `height`
+   * are the size shown; the width is 200 or the height is 128). `src` is a hosted https PNG, JPG or GIF.
    */
   image?: { src: string; width: number; height: number; alt: string };
   website?: string; // full href
@@ -40,8 +40,6 @@ export interface SignatureData {
    * Without icons the row falls back to text links.
    */
   icons?: Partial<Record<IconKey, { light: string; dark?: string }>>;
-  /** Preview only: a grey "IMAGE" box where an uploaded image would go. Never copied. */
-  imagePlaceholder?: boolean;
 }
 
 export type IconKey = 'website' | 'phone' | 'linkedin';
@@ -58,7 +56,6 @@ export const COLOURS = {
 };
 
 const FONT = 'font-family:Arial,Helvetica,sans-serif;';
-export const IMAGE = 128;
 const TABLE = 'cellpadding="0" cellspacing="0" border="0" role="presentation"';
 
 /**
@@ -143,11 +140,7 @@ export function buildSignatureHtml(d: SignatureData): string {
     ? `<td valign="top" align="right" style="padding:0 0 0 24px;">` +
       `<img src="${esc(d.image.src)}" width="${d.image.width}" height="${d.image.height}" alt="${esc(d.image.alt)}" ` +
       `style="display:block;width:${d.image.width}px;height:${d.image.height}px;border:0;outline:none;"></td>`
-    : d.imagePlaceholder
-      ? `<td valign="top" align="right" style="padding:0 0 0 24px;">` +
-        `<div data-placeholder="image" style="width:${IMAGE}px;height:${IMAGE}px;background:#E1E1E1;color:#A3A3A3;${FONT}font-size:22px;` +
-        `font-weight:bold;line-height:${IMAGE}px;text-align:center;letter-spacing:1px;">IMAGE</div></td>`
-      : '';
+    : '';
 
   const details =
     `<td valign="top" style="padding:0;${FONT}">` +

@@ -37,7 +37,7 @@ export async function uploadImage(blob: Blob, cfg: UploadConfig, fileName: strin
 
 export function explain(m: string, fileName = ''): Problem {
   const setup = 'This is a setup issue, not your image. Please let the Heights team know.';
-  // GIFs are only accepted for the 128 × 128 image, and the hosting preset may not allow them yet.
+  // GIFs are only accepted for the 200 × 128 image, and the hosting preset may not allow them yet.
   if (/\.gif$/i.test(fileName) && /format|type/i.test(m))
     return { what: 'The photo service rejected this GIF.', fix: `${setup} Its upload settings may not allow GIFs yet.` };
   if (/preset/i.test(m)) return { what: `The photo service rejected the upload settings (${m}).`, fix: setup };
