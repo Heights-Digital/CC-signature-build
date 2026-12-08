@@ -25,7 +25,7 @@ async function addImage(page: Page, file = 'photo.jpg') {
   await expect(page.locator('#imageField .status')).toBeVisible();
 }
 
-test('full signature: fill in, image, copy with hosted image', async ({ page }) => {
+test('full signature: fill in, image, copy with hosted image [upload]', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
   await page.fill('#f-name', 'Anastasiia Cherevychna');
@@ -79,7 +79,7 @@ test('blocks copying until the required fields are there, and says why', async (
   expect(await clipboardHtml(page)).not.toContain('<img src="https://res');
 });
 
-test('explains file problems', async ({ page }) => {
+test('explains file problems [upload]', async ({ page }) => {
   await page.goto('/');
   const input = page.locator('#imageField input[type=file]');
   await input.setInputFiles(fx('image-small.png'));
@@ -89,7 +89,7 @@ test('explains file problems', async ({ page }) => {
   await expect(page.locator('#imageField .error')).toContainText('isn’t actually a JPG');
 });
 
-test('upload setup problems are reported as setup issues', async ({ page }) => {
+test('upload setup problems are reported as setup issues [upload]', async ({ page }) => {
   await fakeCloudinary(page, 'Upload preset not found');
   await page.goto('/');
   await page.locator('#imageField input[type=file]').setInputFiles(fx('photo.jpg'));
@@ -122,7 +122,7 @@ test('the last section is called CTA, with just the button text (pre-filled) and
   await expect(page.getByText(/quote/i)).toHaveCount(0);
 });
 
-test('the dark-mode note sits under the Image title in the form, not above the preview', async ({ page }) => {
+test('the dark-mode note sits under the Image title in the form, not above the preview [upload]', async ({ page }) => {
   await page.goto('/');
   const note = page.locator('#imageField #imageNote');
   await expect(note).toHaveText('Each recipient’s email app applies its own dark mode, so check your image works on both.');
@@ -149,7 +149,7 @@ test('there is no headshot: no upload, no crop, no switch, and nothing for it in
   expect(await clipboardHtml(page)).not.toMatch(/width="105"/);
 });
 
-test('there is no company logo option: just the Image upload, and no image (or placeholder) until one is added', async ({ page }) => {
+test('there is no company logo option: just the Image upload, and no image (or placeholder) until one is added [upload]', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#imageField')).toBeVisible();
   await expect(page.locator('#logoField, #slotField, [data-slot-btn]')).toHaveCount(0);
@@ -166,7 +166,7 @@ const pixels = (loc: ReturnType<Page['locator']>, points: [number, number][]) =>
     return { size: [c.width, c.height], at: pts.map(([a, b]) => [...x.getImageData(a, b, 1, 1).data]) };
   }, points);
 
-test('image option: upload a square image, and it goes in at 128 × 128 on white', async ({ page }) => {
+test('image option: upload a square image, and it goes in at 128 × 128 on white [upload]', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
   // no image and no grey placeholder until an image is added
@@ -199,7 +199,7 @@ test('image option: upload a square image, and it goes in at 128 × 128 on white
   await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
 });
 
-test('image option: a wider image keeps its shape and the signature wraps tightly around it (no white bars)', async ({ page }) => {
+test('image option: a wider image keeps its shape and the signature wraps tightly around it (no white bars) [upload]', async ({ page }) => {
   await fakeCloudinary(page);
   await page.goto('/');
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-wide.png')); // 400 × 200
@@ -214,7 +214,7 @@ test('image option: a wider image keeps its shape and the signature wraps tightl
   for (const p of px.at) expect(p.slice(0, 3)).toEqual([255, 120, 0]);
 });
 
-test('image option: an image wider than the space is shown at its own height, and the right-hand cell hugs it', async ({ page }) => {
+test('image option: an image wider than the space is shown at its own height, and the right-hand cell hugs it [upload]', async ({ page }) => {
   await fakeCloudinary(page);
   await page.goto('/');
   await page.fill('#f-name', 'Jane');
@@ -240,7 +240,7 @@ test('image option: an image wider than the space is shown at its own height, an
   expect(html).toMatch(/width:\s?200px;\s?height:\s?60px;/); // Chrome may reformat the copied styles (adds spaces)
 });
 
-test('image option: a GIF is accepted, kept animated, and uploaded exactly as it was', async ({ page }) => {
+test('image option: a GIF is accepted, kept animated, and uploaded exactly as it was [upload]', async ({ page }) => {
   await fakeCloudinary(page);
   // Playwright can't see the file part of an upload, so read it inside the page as it's sent.
   await page.addInitScript(() => {
@@ -319,7 +319,7 @@ async function noisyGif(w: number, h: number, frames: number) {
   return Buffer.from(enc.bytes());
 }
 
-test('image option: a GIF that isn’t square is shrunk proportionately to fit 200 × 128, and stays animated', async ({ page }) => {
+test('image option: a GIF that isn’t square is shrunk proportionately to fit 200 × 128, and stays animated [upload]', async ({ page }) => {
   await fakeCloudinary(page);
   await captureUploads(page);
   await page.goto('/');
@@ -376,7 +376,7 @@ test('image option: a GIF that isn’t square is shrunk proportionately to fit 2
   expect(await clipboardHtml(page)).toContain(`<img src="${HOSTED}" width="26" height="128"`);
 });
 
-test('image option: a big GIF is shrunk to a light file; one that’s still too heavy is explained; extreme shapes are refused', async ({ page }) => {
+test('image option: a big GIF is shrunk to a light file; one that’s still too heavy is explained; extreme shapes are refused [upload]', async ({ page }) => {
   test.setTimeout(90000);
   const uploads = await fakeCloudinary(page);
   await captureUploads(page);
@@ -411,7 +411,7 @@ test('image option: a big GIF is shrunk to a light file; one that’s still too 
   expect(uploads).toHaveLength(1);
 });
 
-test('image option: a still image smaller than 200 × 128 is still refused as blurry', async ({ page }) => {
+test('image option: a still image smaller than 200 × 128 is still refused as blurry [upload]', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
   await page.locator('#imageField input[type=file]').setInputFiles(fx('image-small.png')); // 100 × 100
@@ -420,20 +420,21 @@ test('image option: a still image smaller than 200 × 128 is still refused as bl
 });
 
 // The presets in src/image/presets.ts, in order (the first is a real animated GIF, the others are placeholders)
-const PRESET_IDS = ['cc-product-suite', 'email-signature-animation', 'preset-3'];
-const PRESET_FILES = ['cc-product-suite.gif', 'email-signature-animation.gif', 'preset-3.png'];
-const PRESET_SIZES = [[400, 256], [256, 256], [400, 256]];
+const PRESET_IDS = ['cc-product-suite', 'email-signature-animation'];
+const PRESET_FILES = ['cc-product-suite.gif', 'email-signature-animation.gif'];
+const PRESET_SIZES = [[400, 256], [256, 256]];
+const PRESET_NAMES = ['Product Showcase', 'Product Showcase - Square']; // what the tooltips say
 
-test('preset section: sits below the Image upload, with None first and picked, then the presets', async ({ page }) => {
+test('preset section: None first and picked, then the two presets; the Image upload is not on the page', async ({ page }) => {
   await page.goto('/');
   const field = page.locator('#presetField');
   await expect(field.locator('.label')).toHaveText('Preset (optional)');
   const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
-  expect(await y('#imageField')).toBeLessThan(await y('#presetField'));
+  await expect(page.locator('#imageField')).toBeHidden(); // switched off for now (src/features.ts)
   expect(await y('#presetField')).toBeLessThan(await y('[data-section="contact"]'));
   await expect(page.locator('[data-section="personal"] #presetField')).toHaveCount(1);
   const buttons = field.locator('button.preset');
-  await expect(buttons).toHaveCount(4);
+  await expect(buttons).toHaveCount(3);
   await expect(buttons.first()).toHaveText('None');
   await expect(buttons.first()).toHaveAttribute('data-preset', 'none');
   // None is the default: picked on first load, the presets are not
@@ -450,6 +451,86 @@ test('preset section: sits below the Image upload, with None first and picked, t
     expect(box.width / box.height).toBeCloseTo(200 / 128, 1);
   }
   await expect(page.locator('#previewInner img[alt="Heights Digital"], #previewInner [data-placeholder]')).toHaveCount(0);
+});
+
+test('preset section [upload]: sits below the Image upload, and the hint mentions uploading', async ({ page }) => {
+  await page.goto('/');
+  const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
+  await expect(page.locator('#imageField')).toBeVisible();
+  expect(await y('#imageField')).toBeLessThan(await y('#presetField'));
+  expect(await y('#presetField')).toBeLessThan(await y('[data-section="contact"]'));
+  await expect(page.locator('#presetNote')).toContainText('replaces an uploaded image');
+});
+
+test('the Image upload is switched off: nothing to upload to, only the Preset section', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#imageField')).toBeHidden();
+  await expect(page.locator('#imageField input[type=file]')).not.toBeVisible();
+  await expect(page.locator('input[type=file]:visible')).toHaveCount(0);
+  await expect(page.getByText(/drop an image|drag.*image|upload an image/i).filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator('#presetField')).toBeVisible();
+  await expect(page.locator('#presetNote')).toHaveText('Pick a ready-made image. It shows in your signature straight away. Choose None to have no image.');
+  await expect(page.locator('#presetNote')).not.toContainText(/upload/i);
+});
+
+test('preset section: hovering a preset shows its name at once; None has no tooltip', async ({ page }) => {
+  await page.goto('/');
+  const item = (n: number) => page.locator('#presetField .preset-item').nth(n); // 0 is None
+  const tip = (n: number) => item(n).locator('.preset-tip');
+  // hidden until hovered
+  await expect(tip(1)).toBeHidden();
+  await expect(tip(2)).toBeHidden();
+  // in order: Product Showcase, then Product Showcase - Square
+  for (const [i, name] of PRESET_NAMES.entries()) {
+    await item(i + 1).locator('button').hover();
+    await expect(tip(i + 1)).toBeVisible();
+    await expect(tip(i + 1)).toHaveText(name);
+    // it sits above the button, on screen, and doesn't change the layout
+    const t = (await tip(i + 1).boundingBox())!;
+    const b = (await item(i + 1).locator('button').boundingBox())!;
+    expect(t.y + t.height).toBeLessThanOrEqual(b.y);
+    expect(t.x).toBeGreaterThanOrEqual(0);
+    expect(Math.round(t.x + t.width)).toBe(Math.round(b.x + b.width)); // right edges line up
+    expect(await item(i + 1).locator('button').getAttribute('aria-label')).toBe(name);
+  }
+  await page.mouse.move(5, 5);
+  await expect(tip(1)).toBeHidden();
+  await expect(tip(2)).toBeHidden();
+  // None: no tooltip at all
+  await expect(item(0).locator('.preset-tip')).toHaveCount(0);
+  await item(0).locator('button').hover();
+  await expect(page.locator('#presetField .preset-tip:visible')).toHaveCount(0);
+  // the tooltip never takes the click: clicking where it shows still picks the preset underneath
+  await item(2).locator('button').hover();
+  await item(2).locator('button').click();
+  await expect(item(2).locator('button')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('preset section: the tooltip also shows for keyboard users, on focus', async ({ page }) => {
+  await page.goto('/');
+  const none = page.locator('#presetField button[data-preset="none"]');
+  await none.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#presetField .preset-tip:visible')).toHaveText('Product Showcase');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#presetField .preset-tip:visible')).toHaveText('Product Showcase - Square');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#presetField .preset-tip:visible')).toHaveCount(0); // back on None
+});
+
+test('with no image (None picked), the signature copies without any image', async ({ page }) => {
+  await page.goto('/');
+  await page.fill('#f-name', 'Jane');
+  await page.fill('#f-title', 'CTO');
+  await page.fill('#f-ctaLink', 'calendly.com/jane');
+  await page.click('#copyBtn');
+  await expect(page.locator('#actionMsg')).toContainText('Copied');
+  const html = await clipboardHtml(page);
+  expect(html).toContain('Jane');
+  expect(html).not.toContain('data-placeholder');
+  expect(html).not.toContain('align="right"');
+  expect(html).not.toContain('/presets/');
 });
 
 test('preset section: picking one shows it in the signature at once; only None takes it out', async ({ page }) => {
@@ -512,7 +593,7 @@ test('preset section: works with the keyboard, and in the dark preview', async (
   await expect(page.locator('#previewInner img[src$="/presets/cc-product-suite.gif"]')).toBeVisible();
 });
 
-test('preset section: a preset and an uploaded image replace each other; None leaves an upload alone', async ({ page }) => {
+test('preset section: a preset and an uploaded image replace each other; None leaves an upload alone [upload]', async ({ page }) => {
   const uploads = await fakeCloudinary(page);
   await page.goto('/');
   const pick = (n: number) => page.locator(`#presetField button[data-preset="${PRESET_IDS[n - 1]}"]`);
@@ -580,7 +661,7 @@ test('serves the preset images', async ({ request }) => {
   }
 });
 
-test('image option: sits flush top-right, on desktop and on phones', async ({ page }) => {
+test('image option: sits flush top-right, on desktop and on phones [upload]', async ({ page }) => {
   await fakeCloudinary(page);
   const gap = () => page.evaluate(() => {
     const table = document.querySelector('#previewInner > table') as HTMLElement;
@@ -750,7 +831,7 @@ test('mobile layout has no sideways scrolling', async ({ page }) => {
   await page.screenshot({ path: 'test-results/mobile.png', fullPage: true });
 });
 
-test('screenshots for design review', async ({ page }) => {
+test('screenshots for design review [upload]', async ({ page }) => {
   await fakeCloudinary(page);
   await page.goto('/');
   await page.fill('#f-name', 'Anastasiia Cherevychna');

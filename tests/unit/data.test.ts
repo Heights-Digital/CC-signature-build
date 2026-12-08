@@ -125,6 +125,9 @@ describe('preset images', () => {
     expect(presetById('nope')).toBeUndefined();
     expect(presetById(null)).toBeUndefined();
   });
+  it('has the two presets, in this order, named for their tooltips', () => {
+    expect(PRESETS.map((x) => x.label)).toEqual(['Product Showcase', 'Product Showcase - Square']);
+  });
   it('keeps every preset sharp: at least as big as the 200 × 128 image space on one side, and not an extreme shape', () => {
     for (const x of PRESETS) expect(imageDimensionProblem(x.width, x.height)).toBeNull();
   });

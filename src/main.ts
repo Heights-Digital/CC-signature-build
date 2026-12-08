@@ -7,6 +7,7 @@ import { createUploadField } from './builder/upload-field';
 import { saveFile } from './builder/save-file';
 import { damaged, gifSizeProblem, imageDimensionProblem, imageDisplaySize } from './image/check';
 import { gifFitsAsIs, gifSizesToTry, resizeGif } from './image/gif';
+import { IMAGE_UPLOAD } from './features';
 import { PRESETS } from './image/presets';
 import { blobToDataUrl, loadImageFile, renderImage, toPng } from './image/process';
 import { UploadError, uploadImage } from './upload/cloudinary';
@@ -158,27 +159,40 @@ function start(cfg: ClientConfig) {
   });
 
   // ---------- preset images (ready-made, from src/image/presets.ts)
-  // "None" comes first and is picked until a preset is: it means no preset, so the signature has just what was uploaded (or the placeholder).
+  // The Image upload is switched off for now (src/features.ts): hide it, and word the Preset hint without it.
+  $('imageField').hidden = !IMAGE_UPLOAD;
+  if (!IMAGE_UPLOAD) $('presetNote').textContent = 'Pick a ready-made image. It shows in your signature straight away. Choose None to have no image.';
+  // "None" comes first and is picked until a preset is: it means no preset, so the signature has just what was uploaded (or no image).
   const noneButton = document.createElement('button');
   noneButton.type = 'button';
   noneButton.className = 'preset preset-none';
   noneButton.dataset.preset = 'none';
   noneButton.textContent = 'None';
   noneButton.addEventListener('click', () => choosePreset(null));
-  $('presetGrid').append(noneButton);
+  const noneItem = document.createElement('div');
+  noneItem.className = 'preset-item';
+  noneItem.append(noneButton);
+  $('presetGrid').append(noneItem);
   const presetButtons = PRESETS.map((p) => {
+    const item = document.createElement('div');
+    item.className = 'preset-item';
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'preset';
     b.dataset.preset = p.id;
-    b.title = p.label;
     b.setAttribute('aria-label', p.label);
     const img = new Image();
     img.src = resolveAsset(p.src);
     img.alt = '';
     b.append(img);
     b.addEventListener('click', () => choosePreset(p.id));
-    $('presetGrid').append(b);
+    // The tooltip appears at once on hover, and for keyboard users on focus. It is decoration: the button's aria-label says the same.
+    const tip = document.createElement('span');
+    tip.className = 'preset-tip';
+    tip.setAttribute('aria-hidden', 'true');
+    tip.textContent = p.label;
+    item.append(b, tip);
+    $('presetGrid').append(item);
     return b;
   });
   const allPresetButtons = [noneButton, ...presetButtons];
